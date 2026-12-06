@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tatan — Local-First 3D Utility Studio
 
-## Getting Started
+[![Live Demo](https://img.shields.io/badge/live-demo-2dd4bf?style=for-the-badge&logo=vercel)](https://tatan-utility-studio.vercel.app)
+[![3D Portfolio](https://img.shields.io/badge/portfolio-subhadeeproy-818cf8?style=for-the-badge)](https://subhadeep-in-three-dimensions.vercel.app/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
-First, run the development server:
+**Tatan** is a high-performance, 100% browser-local utility studio featuring **548 zero-upload tools** across 13 categories. Designed with an obsidian dark / cool slate light aesthetic, Three.js 3D hero visualization, hardware-accelerated 3D tilt cards, and instant drag-and-drop auto-routing.
+
+---
+
+## 🌟 Key Highlights
+
+- **548+ Zero-Upload Tools**: Photos, PDFs, CSVs, JSON, cryptography, regex, LaTeX, markdown, color pickers, and converters. Everything runs entirely in your browser via Web APIs, `pdf-lib`, `jszip`, `papaparse`, and `diff`.
+- **Interactive Three.js 3D Hero**: Features floating metallic emerald torus knots, warm amber glass spheres, and faceted prisms responding smoothly to mouse parallax and idle rotation.
+- **Hardware-Accelerated 3D Tilt Cards**: Perspective tilt wrappers with dynamic specular light glare on hover for all quick action cards and studio dropzones.
+- **Universal Dropzone & Instant Paste Auto-Router**: Drop any file or paste JSON, JWTs, Base64 strings, CSV rows, URLs, or colors to instantly auto-detect and route to the correct tool workspace.
+- **100% Privacy-First**: Zero server round-trips, zero sign-up required, and absolutely nothing ever leaves your device (`Nothing leaves this device`).
+- **Global Command Palette (`Ctrl+K`)**: Lightning-fast fuzzy search across all 548 tools with recent history and pinned favorites.
+- **Obsidian 3D & Cool Slate Light Themes**: Dual-theme support with deep obsidian surfaces (`#0b0f19`) and teal/emerald accents.
+
+---
+
+## 🛠️ Tech Stack
+
+- **Framework**: [Next.js 16](https://nextjs.org/) (App Router, Turbopack, Partial Prerendering)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS v4 & CSS Custom Properties
+- **3D Graphics**: [Three.js](https://threejs.org/)
+- **Client Processing Libraries**: `pdf-lib`, `jszip`, `papaparse`, `js-yaml`, `diff`
+- **Icons**: Lucide React & Custom SVG Icons
+
+---
+
+## 🚀 Local Development Setup
+
+Clone the repository and run locally:
 
 ```bash
+# Clone the repository
+git clone https://github.com/roysubhadeep042-art/tatan-utility-studio.git
+cd tatan-utility-studio
+
+# Install dependencies
+npm install
+
+# Run development server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser to experience the studio.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 👨‍💻 Author & Developer Credentials
 
-## Learn More
+**Crafted by Subhadeep Roy (Tatan) · শুভদীপ রায়**  
+*AI Content Specialist, Prompt Engineer & Full-Stack Developer*  
+*B.Tech Electrical Engineering, NIT Silchar*
 
-To learn more about Next.js, take a look at the following resources:
+- **3D Portfolio**: [subhadeep-in-three-dimensions.vercel.app](https://subhadeep-in-three-dimensions.vercel.app/)
+- **AshuAITosh**: [ashuaitosh.vercel.app](https://ashuaitosh.vercel.app/)
+- **Bharat Knowledge Hub**: [bharat-knowledge-hub.netlify.app](https://bharat-knowledge-hub.netlify.app/)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 📄 License
 
-## Deploy on Vercel
+MIT License — feel free to use and adapt for your own local-first utility workflows.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
