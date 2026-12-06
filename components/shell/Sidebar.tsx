@@ -268,9 +268,9 @@ export function Sidebar({
             {CATEGORIES.map((cat) => {
               const isActive = activeNav === cat.id;
               return (
-                <button
+                <Link
                   key={cat.id}
-                  type="button"
+                  href={`/category/${cat.id}`}
                   data-cat={cat.dataCat}
                   onClick={() => {
                     onSelectCategory(cat.id);
@@ -278,7 +278,7 @@ export function Sidebar({
                   }}
                   title={`${cat.label} (${cat.count})`}
                   className={[
-                    "group flex w-full cursor-pointer items-center rounded-[var(--r)] py-1.5 text-left transition-colors",
+                    "group flex w-full items-center rounded-[var(--r)] py-1.5 text-left transition-colors",
                     collapsed ? "md:justify-center md:px-0" : "justify-between px-2",
                     isActive
                       ? "bg-[var(--surface)] text-[var(--ink)] shadow-[var(--sh-sm)]"
@@ -317,7 +317,7 @@ export function Sidebar({
                     </span>
                     <ChevronRightIcon className="h-3.5 w-3.5 text-[var(--ink-4)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--ink-2)]" />
                   </span>
-                </button>
+                </Link>
               );
             })}
           </div>
@@ -325,17 +325,12 @@ export function Sidebar({
 
         {/* Footer CTA + Offline badge + Links */}
         <div className="shrink-0 space-y-2 border-t border-[var(--line-soft)] p-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              const el = document.getElementById("tools-directory");
-              if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-              else onOpenSearch("all");
-              onCloseMobile();
-            }}
+          <Link
+            href="/tools"
+            onClick={onCloseMobile}
             title="All Tools Directory"
             className={[
-              "tactile-primary flex w-full cursor-pointer items-center rounded-[var(--r)] py-2 text-[13px]",
+              "tactile-primary flex w-full items-center rounded-[var(--r)] py-2 text-[13px]",
               collapsed ? "md:justify-center md:px-0" : "justify-between px-3",
             ].join(" ")}
           >
@@ -344,7 +339,7 @@ export function Sidebar({
               <span className={collapsed ? "md:hidden" : ""}>All Tools Directory</span>
             </span>
             <ChevronRightIcon className={["h-3.5 w-3.5 shrink-0 opacity-80", collapsed ? "md:hidden" : ""].join(" ")} />
-          </button>
+          </Link>
 
           <div
             className={[

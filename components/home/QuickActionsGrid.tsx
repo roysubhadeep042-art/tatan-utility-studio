@@ -1,14 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { STORAGE_KEYS } from "@/components/shell/catalog";
 import { CategoryIcon, StarIcon } from "@/components/shell/icons";
 import {
   getToolById,
+  normalizeSlug,
   QUICK_ACTION_IDS,
   type ToolDefinition,
 } from "@/data/toolsRegistry";
-import { openShellSearch, openToolFromHome } from "./shellActions";
+import { openShellSearch, recordToolAccess } from "./shellActions";
 
 function readIds(key: string): string[] {
   try {
@@ -63,12 +65,12 @@ export function QuickActionsGrid() {
 
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
           {quickTools.map((tool) => (
-            <button
+            <Link
               key={tool.id}
-              type="button"
+              href={`/tools/${normalizeSlug(tool.id)}`}
               data-cat={tool.category === "career" ? "images" : tool.category}
-              onClick={() => openToolFromHome(tool)}
-              className="card press flex cursor-pointer items-center gap-2.5 p-2.5 text-left"
+              onClick={() => recordToolAccess(tool)}
+              className="card press flex items-center gap-2.5 p-2.5 text-left"
             >
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--r-sm)] border border-[var(--edge-strong)] bg-[var(--cat)] text-[#111]">
                 <CategoryIcon id={tool.category} className="h-4 w-4" />
@@ -76,7 +78,7 @@ export function QuickActionsGrid() {
               <span className="min-w-0 text-[12.5px] font-bold leading-[1.2] text-[var(--ink)]">
                 {tool.name}
               </span>
-            </button>
+            </Link>
           ))}
         </div>
       </div>
@@ -111,12 +113,12 @@ export function QuickActionsGrid() {
             ) : (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {recentTools.map((tool) => (
-                  <button
+                  <Link
                     key={tool.id}
-                    type="button"
+                    href={`/tools/${normalizeSlug(tool.id)}`}
                     data-cat={tool.category === "career" ? "images" : tool.category}
-                    onClick={() => openToolFromHome(tool)}
-                    className="card-flat press flex cursor-pointer items-center gap-2.5 p-2.5 text-left"
+                    onClick={() => recordToolAccess(tool)}
+                    className="card-flat press flex items-center gap-2.5 p-2.5 text-left"
                   >
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--r-sm)] border border-[var(--edge-strong)] bg-[var(--cat)] text-[#111]">
                       <CategoryIcon id={tool.category} className="h-3.5 w-3.5" />
@@ -129,7 +131,7 @@ export function QuickActionsGrid() {
                         {tool.description}
                       </span>
                     </span>
-                  </button>
+                  </Link>
                 ))}
               </div>
             )}
@@ -162,12 +164,12 @@ export function QuickActionsGrid() {
             ) : (
               <div className="space-y-1.5">
                 {favoriteTools.map((tool) => (
-                  <button
+                  <Link
                     key={tool.id}
-                    type="button"
+                    href={`/tools/${normalizeSlug(tool.id)}`}
                     data-cat={tool.category === "career" ? "images" : tool.category}
-                    onClick={() => openToolFromHome(tool)}
-                    className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--r-sm)] px-2 py-1.5 text-left hover:bg-[var(--hover)]"
+                    onClick={() => recordToolAccess(tool)}
+                    className="flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] px-2 py-1.5 text-left hover:bg-[var(--hover)]"
                   >
                     <span className="flex min-w-0 items-center gap-2">
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border border-[var(--edge-strong)] bg-[var(--cat)] text-[#111]">
@@ -178,7 +180,7 @@ export function QuickActionsGrid() {
                       </span>
                     </span>
                     <StarIcon filled className="h-3.5 w-3.5 shrink-0 text-[var(--warning)]" />
-                  </button>
+                  </Link>
                 ))}
               </div>
             )}

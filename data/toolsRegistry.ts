@@ -753,6 +753,14 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     featured: true,
     illustration: "video-frame-extractor",
   },
+  // Career
+  {
+    id: "resume-builder",
+    name: "Resume Builder",
+    category: "career",
+    description: "Clean local resume builder with instant PDF export",
+    featured: true,
+  },
 ];
 
 export const QUICK_ACTION_IDS: string[] = [
@@ -863,8 +871,58 @@ export const SHOWCASE_SECTIONS: ShowcaseSection[] = [
   },
 ];
 
+export const TOOL_SLUG_ALIASES: Record<string, string> = {
+  "jwt-inspector": "token-inspector",
+  "color-converter": "color-picker",
+  "qr-generator": "qr-code-generator",
+};
+
+export function normalizeSlug(raw: string): string {
+  try {
+    return decodeURIComponent(raw).trim().toLowerCase();
+  } catch {
+    return raw.trim().toLowerCase();
+  }
+}
+
 export function getToolById(id: string): ToolDefinition | undefined {
-  return TOOLS_REGISTRY.find((t) => t.id === id);
+  return getToolBySlug(id);
+}
+
+export function getToolBySlug(slug: string): ToolDefinition | undefined {
+  const normalized = normalizeSlug(slug);
+  if (!normalized) return undefined;
+
+  const direct = TOOLS_REGISTRY.find((t) => t.id.toLowerCase() === normalized);
+  if (direct) return direct;
+
+  const aliasTarget = TOOL_SLUG_ALIASES[normalized];
+  if (aliasTarget) {
+    const aliased = TOOLS_REGISTRY.find((t) => t.id.toLowerCase() === aliasTarget);
+    if (aliased) return aliased;
+  }
+
+  return TOOLS_REGISTRY.find(
+    (t) =>
+      t.name
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") === normalized,
+  );
+}
+
+export const ALL_TOOL_SLUGS: string[] = Array.from(
+  new Set([
+    ...TOOLS_REGISTRY.map((t) => t.id),
+    ...Object.keys(TOOL_SLUG_ALIASES),
+  ]),
+);
+
+export function getCategoryBySlug(slug: string): CategoryMeta | undefined {
+  const normalized = normalizeSlug(slug);
+  if (!normalized) return undefined;
+  return CATEGORIES.find((c) => c.id.toLowerCase() === normalized);
 }
 
 export function getCategoryById(id: CategoryId): CategoryMeta {

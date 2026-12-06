@@ -1,7 +1,7 @@
 "use client";
 
+import Link from "next/link";
 import { DIRECTORY_CATEGORIES } from "@/data/toolsRegistry";
-import { openShellSearch } from "./shellActions";
 
 export function HomeFooter() {
   return (
@@ -14,15 +14,10 @@ export function HomeFooter() {
           <span className="text-[13px] text-[var(--ink-3)]">
             Zero-upload local utility studio.
           </span>
-          <a
-            href="https://subhadeep-in-three-dimensions.vercel.app/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--edge-strong)] bg-[var(--surface)] px-3 py-1 text-[12px] font-bold text-[var(--ink)] shadow-[var(--sh-sm)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
-          >
-            <span>Crafted by Subhadeep Roy (Tatan) · শুভদীপ রায়</span>
-            <span className="text-[11px] opacity-75">3D Portfolio →</span>
-          </a>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--edge)] bg-[var(--surface)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--ink-2)]">
+            <span className="h-2 w-2 rounded-full bg-[var(--mint)]" aria-hidden="true" />
+            100% Offline Ready
+          </span>
         </div>
 
         <nav
@@ -30,14 +25,13 @@ export function HomeFooter() {
           className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] font-medium text-[var(--ink-2)]"
         >
           {DIRECTORY_CATEGORIES.map((cat) => (
-            <button
+            <Link
               key={cat.id}
-              type="button"
-              onClick={() => openShellSearch(cat.id)}
-              className="cursor-pointer transition-colors hover:text-[var(--ink)]"
+              href={`/category/${cat.id}`}
+              className="transition-colors hover:text-[var(--ink)]"
             >
               {cat.label}
-            </button>
+            </Link>
           ))}
         </nav>
       </div>

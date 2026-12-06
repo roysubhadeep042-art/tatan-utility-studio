@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import Link from "next/link";
-import { CATEGORIES, TOOLS_CATALOG, type CategoryId, type ToolItem } from "@/components/shell/catalog";
-import { CategoryIcon, SearchIcon, StarIcon, ChevronRightIcon, ClockIcon } from "@/components/shell/icons";
+import { CATEGORIES, TOOLS_CATALOG, type CategoryId } from "@/components/shell/catalog";
+import { CategoryIcon, SearchIcon, StarIcon, ChevronRightIcon } from "@/components/shell/icons";
 
 interface CategoryLandingPageClientProps {
   categoryId: CategoryId;
@@ -13,14 +13,22 @@ export default function CategoryLandingPageClient({ categoryId }: CategoryLandin
   const categoryMeta = CATEGORIES.find((c) => c.id === categoryId) ?? CATEGORIES[0];
 
   const [query, setQuery] = useState("");
-  const [favorites, setFavorites] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem("tatan:favorites");
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
+  const [favorites, setFavorites] = useState<string[]>([]);
+
+  useEffect(() => {
+    function loadFavorites() {
+      try {
+        const raw = localStorage.getItem("tatan:favorites");
+        const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+        setFavorites(Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : []);
+      } catch {
+        setFavorites([]);
+      }
     }
-  });
+    loadFavorites();
+    window.addEventListener("tatan:storage-sync", loadFavorites);
+    return () => window.removeEventListener("tatan:storage-sync", loadFavorites);
+  }, []);
 
   const categoryTools = useMemo(() => {
     return TOOLS_CATALOG.filter((t) => t.category === categoryId);

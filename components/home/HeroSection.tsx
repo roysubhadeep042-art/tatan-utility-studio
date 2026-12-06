@@ -1,16 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { ChevronRightIcon } from "@/components/shell/icons";
 import { TOTAL_TOOLS_COUNT } from "@/data/toolsRegistry";
-import { openShellSearch } from "./shellActions";
 
 export function HeroSection() {
-  function scrollToDirectory() {
-    const el = document.getElementById("tools-directory");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    else openShellSearch("all");
-  }
-
   return (
     <section className="anim-rise">
       <div className="inline-flex items-center gap-2 rounded-full border border-[var(--edge)] bg-[var(--surface)] px-3 py-1 text-[12px] font-medium text-[var(--ink-2)] shadow-[var(--sh-sm)]">
@@ -34,14 +28,13 @@ export function HeroSection() {
       </p>
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={scrollToDirectory}
-          className="btn tactile-primary h-10 cursor-pointer px-4 text-[13.5px]"
+        <Link
+          href="/tools"
+          className="btn tactile-primary h-10 px-4 text-[13.5px]"
         >
           <span>All Tools Directory</span>
           <ChevronRightIcon className="h-4 w-4" />
-        </button>
+        </Link>
 
         <div
           className="inline-flex h-10 items-center gap-2 rounded-[var(--r)] border border-[var(--edge)] bg-[var(--surface)] px-3.5 text-[13px] font-semibold text-[var(--ink-2)] shadow-[var(--sh-sm)]"

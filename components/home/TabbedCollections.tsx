@@ -1,17 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CategoryIcon, ChevronRightIcon } from "@/components/shell/icons";
 import {
   COLLECTION_TABS,
   getCategoryById,
+  normalizeSlug,
   TOOLS_REGISTRY,
   type CategoryId,
   type CollectionTabId,
   type ToolDefinition,
 } from "@/data/toolsRegistry";
 import { FeaturedIllustration } from "./FeaturedIllustrations";
-import { openShellSearch, openToolFromHome } from "./shellActions";
+import { recordToolAccess } from "./shellActions";
 
 const ALL_TAB_CATEGORIES: CategoryId[] = [
   "images",
@@ -160,14 +162,14 @@ export function TabbedCollections() {
 
                 {/* Visual Illustration Stage when available */}
                 {leadTool?.illustration && (
-                  <button
-                    type="button"
-                    onClick={() => openToolFromHome(leadTool)}
-                    className="stripes mt-4 flex h-[126px] w-full cursor-pointer items-center justify-center overflow-hidden rounded-[var(--r)] border border-[var(--line-soft)] bg-[var(--cat-tint)] transition-transform hover:scale-[1.01]"
+                  <Link
+                    href={`/tools/${normalizeSlug(leadTool.id)}`}
+                    onClick={() => recordToolAccess(leadTool)}
+                    className="stripes mt-4 flex h-[126px] w-full items-center justify-center overflow-hidden rounded-[var(--r)] border border-[var(--line-soft)] bg-[var(--cat-tint)] transition-transform hover:scale-[1.01]"
                     title={`Open ${leadTool.name}`}
                   >
                     <FeaturedIllustration kind={leadTool.illustration} />
-                  </button>
+                  </Link>
                 )}
 
                 {/* Quick-launch tool links inside bento card */}
@@ -178,11 +180,11 @@ export function TabbedCollections() {
                   ].join(" ")}
                 >
                   {tools.map((tool) => (
-                    <button
+                    <Link
                       key={tool.id}
-                      type="button"
-                      onClick={() => openToolFromHome(tool)}
-                      className="group flex cursor-pointer items-center justify-between gap-2 rounded-[var(--r-sm)] border border-[var(--line-soft)] bg-[var(--paper)] px-3 py-2 text-left transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface)]"
+                      href={`/tools/${normalizeSlug(tool.id)}`}
+                      onClick={() => recordToolAccess(tool)}
+                      className="group flex items-center justify-between gap-2 rounded-[var(--r-sm)] border border-[var(--line-soft)] bg-[var(--paper)] px-3 py-2 text-left transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface)]"
                     >
                       <span className="min-w-0">
                         <span className="block truncate text-[12.5px] font-bold text-[var(--ink)]">
@@ -193,21 +195,20 @@ export function TabbedCollections() {
                         </span>
                       </span>
                       <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 text-[var(--ink-4)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" />
-                    </button>
+                    </Link>
                   ))}
                 </div>
               </div>
 
               {/* Card Footer */}
               <div className="mt-4 flex items-center justify-between border-t border-[var(--line-soft)] pt-3">
-                <button
-                  type="button"
-                  onClick={() => openShellSearch(cat.id)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-[12.5px] font-bold text-[var(--accent)] transition-opacity hover:opacity-80"
+                <Link
+                  href={`/category/${cat.id}`}
+                  className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--accent)] transition-opacity hover:opacity-80"
                 >
                   <span>Browse all {cat.count} {cat.label}</span>
                   <ChevronRightIcon className="h-3.5 w-3.5" />
-                </button>
+                </Link>
                 <span className="text-[11px] font-medium text-[var(--ink-4)]">
                   Local-only
                 </span>

@@ -1,11 +1,12 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CATEGORIES, TOOLS_CATALOG, type CategoryId } from "@/components/shell/catalog";
+import { CATEGORIES, getCategoryBySlug } from "@/data/toolsRegistry";
 import CategoryLandingPageClient from "./CategoryLandingPageClient";
 
 interface PageProps {
-  params: {
+  params: Promise<{
     category: string;
-  };
+  }>;
 }
 
 export function generateStaticParams() {
@@ -14,12 +15,26 @@ export function generateStaticParams() {
   }));
 }
 
-export default function CategoryPage({ params }: PageProps) {
-  const categoryId = params.category as CategoryId;
-  const categoryMeta = CATEGORIES.find((c) => c.id === categoryId);
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { category } = await params;
+  const categoryMeta = getCategoryBySlug(category);
+  if (!categoryMeta) {
+    return {
+      title: "Category Not Found · Tatan",
+    };
+  }
+  return {
+    title: `${categoryMeta.heading} · Tatan`,
+    description: categoryMeta.description,
+  };
+}
+
+export default async function CategoryPage({ params }: PageProps) {
+  const { category } = await params;
+  const categoryMeta = getCategoryBySlug(category);
   if (!categoryMeta) {
     notFound();
   }
 
-  return <CategoryLandingPageClient categoryId={categoryId} />;
+  return <CategoryLandingPageClient categoryId={categoryMeta.id} />;
 }

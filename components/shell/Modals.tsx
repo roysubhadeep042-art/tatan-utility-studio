@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { normalizeSlug } from "@/data/toolsRegistry";
 import { CATEGORIES, TOOLS_CATALOG, type CategoryId, type ToolItem } from "./catalog";
 import {
   CategoryIcon,
@@ -206,14 +208,14 @@ export function SearchModal({
                       isSelected ? "bg-[var(--hover)]" : "hover:bg-[var(--hover)]",
                     ].join(" ")}
                   >
-                    <button
-                      type="button"
+                    <Link
+                      href={`/tools/${normalizeSlug(tool.id)}`}
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={() => {
                         onSelectTool(tool);
                         onClose();
                       }}
-                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
+                      className="flex min-w-0 flex-1 items-center gap-3 text-left"
                     >
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--r-sm)] border border-[var(--edge-strong)] bg-[var(--cat)] text-[#111]">
                         <CategoryIcon id={tool.category} className="h-4 w-4" />
@@ -231,7 +233,7 @@ export function SearchModal({
                           {tool.description}
                         </span>
                       </span>
-                    </button>
+                    </Link>
 
                     <div className="flex shrink-0 items-center gap-1">
                       <button

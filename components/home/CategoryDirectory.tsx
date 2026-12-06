@@ -1,23 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { CategoryIcon } from "@/components/shell/icons";
 import {
   DIRECTORY_CATEGORIES,
   TOTAL_TOOLS_COUNT,
-  type CategoryId,
 } from "@/data/toolsRegistry";
-import { openShellSearch } from "./shellActions";
 
 export function CategoryDirectory() {
-  function navigateCategory(id: CategoryId) {
-    const target = document.getElementById(`cat-${id}`);
-    if (target) {
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else {
-      openShellSearch(id);
-    }
-  }
-
   return (
     <section id="tools-directory" aria-labelledby="browse-tools-heading" className="scroll-mt-6">
       <div className="mb-3.5 flex items-center gap-3">
@@ -32,12 +22,11 @@ export function CategoryDirectory() {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {DIRECTORY_CATEGORIES.map((cat) => (
-          <button
+          <Link
             key={cat.id}
-            type="button"
+            href={`/category/${cat.id}`}
             data-cat={cat.dataCat}
-            onClick={() => navigateCategory(cat.id)}
-            className="card press flex cursor-pointer flex-col justify-between gap-3 p-3.5 text-left"
+            className="card press flex flex-col justify-between gap-3 p-3.5 text-left"
           >
             <div className="flex w-full items-start justify-between gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-[var(--r-sm)] border border-[var(--edge-strong)] bg-[var(--cat)] text-[#111]">
@@ -51,7 +40,7 @@ export function CategoryDirectory() {
             <span className="font-display text-[14px] font-extrabold text-[var(--ink)]">
               {cat.label}
             </span>
-          </button>
+          </Link>
         ))}
       </div>
     </section>

@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import Link from "next/link";
-import { CATEGORIES, TOOLS_CATALOG, type CategoryId, type ToolItem } from "@/components/shell/catalog";
-import { CategoryIcon, SearchIcon, StarIcon, ChevronRightIcon, CloseIcon, ClockIcon } from "@/components/shell/icons";
+import { CATEGORIES, TOOLS_CATALOG, type CategoryId } from "@/components/shell/catalog";
+import { CategoryIcon, SearchIcon, StarIcon, ChevronRightIcon } from "@/components/shell/icons";
 
 function readStringArray(key: string): string[] {
   try {
@@ -19,7 +19,16 @@ function readStringArray(key: string): string[] {
 export default function AllToolsDirectoryPage() {
   const [query, setQuery] = useState("");
   const [selectedCat, setSelectedCat] = useState<CategoryId | "all">("all");
-  const [favorites, setFavorites] = useState<string[]>(() => readStringArray("tatan:favorites"));
+  const [favorites, setFavorites] = useState<string[]>([]);
+
+  useEffect(() => {
+    setFavorites(readStringArray("tatan:favorites"));
+    function onSync() {
+      setFavorites(readStringArray("tatan:favorites"));
+    }
+    window.addEventListener("tatan:storage-sync", onSync);
+    return () => window.removeEventListener("tatan:storage-sync", onSync);
+  }, []);
 
   const filteredTools = useMemo(() => {
     let base = TOOLS_CATALOG;

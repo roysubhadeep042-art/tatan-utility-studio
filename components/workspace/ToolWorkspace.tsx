@@ -1,18 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CATEGORIES, TOOLS_CATALOG, STORAGE_KEYS, type ToolItem } from "@/components/shell/catalog";
-import { CategoryIcon, ChevronRightIcon, StarIcon, ClockIcon, SearchIcon } from "@/components/shell/icons";
+import { CategoryIcon, ChevronRightIcon, StarIcon, ClockIcon } from "@/components/shell/icons";
 import Papa from "papaparse";
 import JSZip from "jszip";
 import { PDFDocument } from "pdf-lib";
 
 interface ToolWorkspaceProps {
-  tool: ToolItem;
+  tool?: ToolItem;
 }
 
-export function ToolWorkspace({ tool }: ToolWorkspaceProps) {
+const FALLBACK_TOOL: ToolItem = {
+  id: "local-tool",
+  name: "Local Utility Studio",
+  category: "utilities",
+  description: "Process text, files, or data locally in your browser.",
+};
+
+export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
+  const tool = rawTool ?? FALLBACK_TOOL;
   const categoryMeta = CATEGORIES.find((c) => c.id === tool.category) ?? CATEGORIES[0];
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -81,6 +89,13 @@ export function ToolWorkspace({ tool }: ToolWorkspaceProps) {
       const updatedRecents = [tool.id, ...recents.filter((id) => id !== tool.id)].slice(0, 20);
       localStorage.setItem(STORAGE_KEYS.recent, JSON.stringify(updatedRecents));
       window.dispatchEvent(new Event("tatan:storage-sync"));
+
+      const prefilled = sessionStorage.getItem(`tatan:input:${tool.id}`);
+      if (prefilled) {
+        if (tool.id.includes("word-counter")) setWordText(prefilled);
+        else setInputText(prefilled);
+        sessionStorage.removeItem(`tatan:input:${tool.id}`);
+      }
     } catch {
       // Ignore
     }
@@ -210,7 +225,12 @@ export function ToolWorkspace({ tool }: ToolWorkspaceProps) {
         const mergedBytes = await mergedPdf.save();
         const blob = new Blob([mergedBytes as unknown as BlobPart], { type: "application/pdf" });
         const url = URL.createObjectURL(blob);
-        setOutputResult(`Successfully merged ${pdfFiles.length} PDFs into a single document (${Math.round(mergedBytes.byteLength / 1024)} KB).\nDownload URL ready.`);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "merged.pdf";
+        a.click();
+        URL.revokeObjectURL(url);
+        setOutputResult(`Successfully merged ${pdfFiles.length} PDFs into a single document (${Math.round(mergedBytes.byteLength / 1024)} KB).\nDownloaded merged.pdf.`);
         return;
       }
       if (tool.id.includes("split-pdf") || tool.id.includes("compress-pdf")) {

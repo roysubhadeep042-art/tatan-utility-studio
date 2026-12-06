@@ -1,6 +1,8 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { getCategoryBySlug, normalizeSlug } from "@/data/toolsRegistry";
 import { STORAGE_KEYS, type CategoryId, type ToolItem } from "./catalog";
 import { Header } from "./Header";
 import { SearchModal, ShortcutsModal, SupportModal, type SearchFilter } from "./Modals";
@@ -18,6 +20,8 @@ function readStringArray(key: string): string[] {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -55,6 +59,16 @@ export function AppShell({ children }: { children: ReactNode }) {
     setRecentIds(readStringArray(STORAGE_KEYS.recent));
     setFavoriteIds(readStringArray(STORAGE_KEYS.favorites));
   }, []);
+
+  useEffect(() => {
+    if (pathname === "/") {
+      setActiveNav("home");
+    } else if (pathname.startsWith("/category/")) {
+      const catSlug = pathname.replace("/category/", "").split("/")[0] ?? "";
+      const matched = getCategoryBySlug(catSlug);
+      if (matched) setActiveNav(matched.id);
+    }
+  }, [pathname]);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
@@ -99,31 +113,27 @@ export function AppShell({ children }: { children: ReactNode }) {
     setSearchOpen(true);
   }, []);
 
-  const handleSelectCategory = useCallback(
-    (id: CategoryId) => {
-      setActiveNav(id);
-      const section = document.getElementById(`cat-${id}`);
-      if (section) {
-        section.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else {
-        openSearch(id);
-      }
-    },
-    [openSearch],
-  );
-
-  const handleSelectTool = useCallback((tool: ToolItem) => {
-    setRecentIds((prev) => {
-      const next = [tool.id, ...prev.filter((id) => id !== tool.id)].slice(0, 20);
-      try {
-        localStorage.setItem(STORAGE_KEYS.recent, JSON.stringify(next));
-        window.dispatchEvent(new Event("tatan:storage-sync"));
-      } catch {
-        // Ignore
-      }
-      return next;
-    });
+  const handleSelectCategory = useCallback((id: CategoryId) => {
+    setActiveNav(id);
   }, []);
+
+  const handleSelectTool = useCallback(
+    (tool: ToolItem) => {
+      const slug = normalizeSlug(tool.id);
+      setRecentIds((prev) => {
+        const next = [slug, ...prev.filter((id) => id !== slug)].slice(0, 20);
+        try {
+          localStorage.setItem(STORAGE_KEYS.recent, JSON.stringify(next));
+          window.dispatchEvent(new Event("tatan:storage-sync"));
+        } catch {
+          // Ignore
+        }
+        return next;
+      });
+      router.push(`/tools/${slug}`);
+    },
+    [router],
+  );
 
   const handleToggleFavorite = useCallback((toolId: string) => {
     setFavoriteIds((prev) => {
