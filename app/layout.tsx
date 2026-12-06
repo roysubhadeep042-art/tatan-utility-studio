@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { AppShell } from "@/components/shell/AppShell";
+import { PwaRegistrar } from "@/components/shell/PwaRegistrar";
 import "./globals.css";
 
 const inter = Inter({
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         className="min-h-full"
         style={{ fontFeatureSettings: '"cv11", "ss01", "ss03"' }}
       >
+        <PwaRegistrar />
         <AppShell>{children}</AppShell>
       </body>
     </html>
