@@ -255,7 +255,7 @@ export function Header({
                 }}
                 className="flex w-full cursor-pointer items-center justify-between rounded-[var(--r-sm)] px-2.5 py-1.5 text-left text-[12.5px] font-medium text-[var(--ink)] hover:bg-[var(--hover)]"
               >
-                <span>Support Tatan</span>
+                <span>About Tatan &amp; Creator</span>
               </button>
               <div className="my-1 border-t border-[var(--line-soft)]" />
               <button

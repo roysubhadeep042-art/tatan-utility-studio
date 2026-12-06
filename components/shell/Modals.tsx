@@ -412,7 +412,7 @@ export function SupportModal({ open, onClose }: SupportModalProps) {
             Developer Credentials
           </span>
           <h2 className="font-display text-[20px] font-extrabold tracking-tight text-[var(--ink)] mt-1.5">
-            Subhadeep Roy (Tatan)
+            Subhadeep Roy (Tatan) · শুভদীপ রায়
           </h2>
           <p className="text-[13px] text-[var(--ink-2)] font-medium">
             AI Content Specialist, Prompt Engineer & Full-Stack Developer
@@ -430,7 +430,7 @@ export function SupportModal({ open, onClose }: SupportModalProps) {
 
       <div className="mt-4 space-y-3.5 text-[13px] text-[var(--ink-2)]">
         <p>
-          <strong className="text-[var(--ink)]">Education:</strong> B.Tech Electrical Engineering, NIT Silchar
+          <strong className="text-[var(--ink)]">Education:</strong> B.Tech Electrical Engineering (NIT Silchar)
         </p>
         <p className="leading-relaxed">
           Creator of Tatan — 100% browser-local utility studio. Zero uploads, zero sign-up required, lightning fast privacy-first client engines.
@@ -446,6 +446,15 @@ export function SupportModal({ open, onClose }: SupportModalProps) {
               className="flex items-center justify-between rounded-[var(--r)] border border-[var(--edge)] bg-[var(--surface)] p-2.5 font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
             >
               <span>3D Portfolio (Subhadeep Roy)</span>
+              <span className="text-[11.5px] opacity-75">Visit →</span>
+            </a>
+            <a
+              href="https://github.com/roysubhadeep042-art"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between rounded-[var(--r)] border border-[var(--edge)] bg-[var(--surface)] p-2.5 font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            >
+              <span>GitHub (roysubhadeep042-art)</span>
               <span className="text-[11.5px] opacity-75">Visit →</span>
             </a>
             <a

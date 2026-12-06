@@ -357,29 +357,42 @@ export function Sidebar({
               collapsed ? "md:hidden" : "",
             ].join(" ")}
           >
-            <a
-              href="mailto:abhinavjha10715@gmail.com"
-              className="transition-colors hover:text-[var(--ink)]"
-            >
-              Contact
-            </a>
             <button
               type="button"
-              onClick={() => onOpenSearch("all")}
+              onClick={() => {
+                onOpenSupport();
+                onCloseMobile();
+              }}
+              className="cursor-pointer transition-colors hover:text-[var(--ink)]"
+            >
+              Contact
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onOpenSearch("all");
+                onCloseMobile();
+              }}
               className="cursor-pointer transition-colors hover:text-[var(--ink)]"
             >
               Privacy
             </button>
             <button
               type="button"
-              onClick={onOpenShortcuts}
+              onClick={() => {
+                onOpenShortcuts();
+                onCloseMobile();
+              }}
               className="cursor-pointer transition-colors hover:text-[var(--ink)]"
             >
               Settings
             </button>
             <button
               type="button"
-              onClick={onOpenSupport}
+              onClick={() => {
+                onOpenSupport();
+                onCloseMobile();
+              }}
               className="ml-auto cursor-pointer transition-colors hover:text-[var(--ink)]"
             >
               About
