@@ -9,7 +9,6 @@ import {
   ChevronRightIcon,
   ClockIcon,
   CloseIcon,
-  CoffeeIcon,
   KeyboardIcon,
   SearchIcon,
   StarIcon,
@@ -43,16 +42,20 @@ export function SearchModal({
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
 
+  function handleClose() {
+    setQuery("");
+    setActiveIndex(0);
+    onClose();
+  }
+
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open) {
       if (!dialog.open) dialog.showModal();
-      setActiveIndex(0);
       requestAnimationFrame(() => inputRef.current?.focus());
     } else if (dialog.open) {
       dialog.close();
-      setQuery("");
     }
   }, [open]);
 
@@ -86,9 +89,9 @@ export function SearchModal({
     <dialog
       ref={dialogRef}
       aria-label="Search tools"
-      onClose={onClose}
+      onClose={handleClose}
       onClick={(e) => {
-        if (e.target === dialogRef.current) onClose();
+        if (e.target === dialogRef.current) handleClose();
       }}
       className="glass-floating anim-pop m-auto mt-[11vh] w-[min(94vw,720px)] overflow-hidden rounded-xl p-0 text-primary max-md:mt-3"
     >
@@ -113,7 +116,7 @@ export function SearchModal({
             } else if (e.key === "Enter" && filteredTools[clampedIndex]) {
               e.preventDefault();
               onSelectTool(filteredTools[clampedIndex]);
-              onClose();
+              handleClose();
             }
           }}
           placeholder="Search tools, formats, or categories..."
@@ -130,7 +133,7 @@ export function SearchModal({
         )}
         <button
           type="button"
-          onClick={onClose}
+          onClick={handleClose}
           aria-label="Close search"
           className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--r-sm)] text-[var(--ink-3)] hover:bg-[var(--hover)] hover:text-[var(--ink)]"
         >
@@ -213,7 +216,7 @@ export function SearchModal({
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={() => {
                         onSelectTool(tool);
-                        onClose();
+                        handleClose();
                       }}
                       className="flex min-w-0 flex-1 items-center gap-3 text-left"
                     >

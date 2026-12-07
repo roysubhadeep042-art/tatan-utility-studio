@@ -86,7 +86,7 @@ export function Hero3DCanvas() {
     window.addEventListener("mousemove", handleMouseMove);
 
     let animationFrameId: number;
-    let clock = new THREE.Clock();
+    const clock = new THREE.Clock();
 
     function animate() {
       animationFrameId = requestAnimationFrame(animate);

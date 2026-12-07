@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { LayoutGrid, Orbit } from "lucide-react";
+import { useViewModeStore } from "@/store/useViewModeStore";
 import { CATEGORIES, LANGUAGES } from "./catalog";
 import type { ActiveNav } from "./Sidebar";
 import {
@@ -42,6 +45,10 @@ export function Header({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const pathname = usePathname();
+  const viewMode = useViewModeStore((s) => s.viewMode);
+  const setViewMode = useViewModeStore((s) => s.setViewMode);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
@@ -107,20 +114,37 @@ export function Header({
         </button>
       </div>
 
-      {/* Right: Language selector + 3D Studio Mode toggle + Local pill + Theme toggle + Settings */}
+      {/* Right: 3D ORBIT / BACK TO STUDIO toggle + Language selector + Local pill + Theme toggle + Settings */}
       <div className="flex shrink-0 items-center gap-2">
-        {/* 3D Studio Mode Toggle */}
         <button
           type="button"
           onClick={() => {
-            const next = theme === "dark" ? "light" : "dark";
-            onToggleTheme();
+            if (pathname !== "/") {
+              setViewMode("orbit");
+              router.push("/");
+              return;
+            }
+            setViewMode(viewMode === "studio" ? "orbit" : "studio");
           }}
-          title="Toggle 3D Obsidian Studio Mode"
-          className="inline-flex h-8 items-center gap-1.5 rounded-[var(--r)] border border-[var(--edge-strong)] bg-[color-mix(in_srgb,var(--accent)_12%,var(--surface))] px-2.5 text-[12px] font-bold text-[var(--ink)] shadow-[var(--sh-sm)] transition-all hover:scale-105"
+          title={viewMode === "studio" || pathname !== "/" ? "Enter 3D Spatial Orbit" : "Return to 2D Utility Studio"}
+          className={[
+            "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[var(--r)] border px-3 font-mono text-[11px] font-bold tracking-wider shadow-[var(--sh-sm)] transition-all",
+            viewMode !== "studio" && pathname === "/"
+              ? "border-[#FF5500] bg-[#140a05] text-white shadow-[0_0_16px_rgba(255,85,0,0.3)]"
+              : "border-[var(--edge-strong)] bg-[color-mix(in_srgb,var(--accent)_10%,var(--surface))] text-[var(--ink)] hover:border-[var(--accent)]",
+          ].join(" ")}
         >
-          <span className="h-2 w-2 rounded-full bg-[var(--cyan)] animate-ping" />
-          <span>3D Studio Mode</span>
+          {viewMode !== "studio" && pathname === "/" ? (
+            <>
+              <LayoutGrid className="h-3.5 w-3.5 text-[#00E5FF]" />
+              <span>BACK TO STUDIO</span>
+            </>
+          ) : (
+            <>
+              <Orbit className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <span>3D ORBIT</span>
+            </>
+          )}
         </button>
 
         {/* Language selector */}

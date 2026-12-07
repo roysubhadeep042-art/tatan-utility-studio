@@ -34,5 +34,5 @@ export function recordToolAccess(
 
 export function openToolFromHome(tool: ToolDefinition, payload?: { text?: string; file?: File }) {
   recordToolAccess(tool, payload);
-  window.location.href = `/tools/${normalizeSlug(tool.id)}`;
+  window.location.assign(`/tools/${normalizeSlug(tool.id)}`);
 }

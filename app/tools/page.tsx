@@ -1,34 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { useMemo, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import { CATEGORIES, TOOLS_CATALOG, type CategoryId } from "@/components/shell/catalog";
 import { CategoryIcon, SearchIcon, StarIcon, ChevronRightIcon } from "@/components/shell/icons";
-
-function readStringArray(key: string): string[] {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : [];
-  } catch {
-    return [];
-  }
-}
+import { useLocalStringArray } from "@/lib/useLocalStorage";
 
 export default function AllToolsDirectoryPage() {
   const [query, setQuery] = useState("");
   const [selectedCat, setSelectedCat] = useState<CategoryId | "all">("all");
-  const [favorites, setFavorites] = useState<string[]>([]);
-
-  useEffect(() => {
-    setFavorites(readStringArray("tatan:favorites"));
-    function onSync() {
-      setFavorites(readStringArray("tatan:favorites"));
-    }
-    window.addEventListener("tatan:storage-sync", onSync);
-    return () => window.removeEventListener("tatan:storage-sync", onSync);
-  }, []);
+  const [favorites, setFavorites] = useLocalStringArray("tatan:favorites");
 
   const filteredTools = useMemo(() => {
     let base = TOOLS_CATALOG;
@@ -46,16 +27,9 @@ export default function AllToolsDirectoryPage() {
   }, [query, selectedCat]);
 
   function toggleFavorite(toolId: string) {
-    setFavorites((prev) => {
-      const next = prev.includes(toolId) ? prev.filter((id) => id !== toolId) : [toolId, ...prev];
-      try {
-        localStorage.setItem("tatan:favorites", JSON.stringify(next));
-        window.dispatchEvent(new Event("tatan:storage-sync"));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
+    setFavorites((prev) =>
+      prev.includes(toolId) ? prev.filter((id) => id !== toolId) : [toolId, ...prev]
+    );
   }
 
   function handleSelectTool(toolId: string) {

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { STORAGE_KEYS } from "@/components/shell/catalog";
 import { CategoryIcon, StarIcon } from "@/components/shell/icons";
 import {
@@ -10,37 +9,16 @@ import {
   QUICK_ACTION_IDS,
   type ToolDefinition,
 } from "@/data/toolsRegistry";
+import { useLocalStringArray } from "@/lib/useLocalStorage";
 import { openShellSearch, recordToolAccess } from "./shellActions";
-
-function readIds(key: string): string[] {
-  try {
-    const raw = localStorage.getItem(key);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-    return Array.isArray(parsed)
-      ? parsed.filter((v): v is string => typeof v === "string")
-      : [];
-  } catch {
-    return [];
-  }
-}
 
 export function QuickActionsGrid() {
   const quickTools = QUICK_ACTION_IDS.map(getToolById).filter(
     (t): t is ToolDefinition => Boolean(t),
   );
 
-  const [recentIds, setRecentIds] = useState<string[]>([]);
-  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
-
-  useEffect(() => {
-    function sync() {
-      setRecentIds(readIds(STORAGE_KEYS.recent));
-      setFavoriteIds(readIds(STORAGE_KEYS.favorites));
-    }
-    sync();
-    window.addEventListener("tatan:storage-sync", sync);
-    return () => window.removeEventListener("tatan:storage-sync", sync);
-  }, []);
+  const [recentIds] = useLocalStringArray(STORAGE_KEYS.recent);
+  const [favoriteIds] = useLocalStringArray(STORAGE_KEYS.favorites);
 
   const recentTools = recentIds
     .slice(0, 4)

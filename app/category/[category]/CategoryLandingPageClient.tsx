@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { useMemo, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import { CATEGORIES, TOOLS_CATALOG, type CategoryId } from "@/components/shell/catalog";
 import { CategoryIcon, SearchIcon, StarIcon, ChevronRightIcon } from "@/components/shell/icons";
+import { useLocalStringArray } from "@/lib/useLocalStorage";
 
 interface CategoryLandingPageClientProps {
   categoryId: CategoryId;
@@ -13,22 +14,7 @@ export default function CategoryLandingPageClient({ categoryId }: CategoryLandin
   const categoryMeta = CATEGORIES.find((c) => c.id === categoryId) ?? CATEGORIES[0];
 
   const [query, setQuery] = useState("");
-  const [favorites, setFavorites] = useState<string[]>([]);
-
-  useEffect(() => {
-    function loadFavorites() {
-      try {
-        const raw = localStorage.getItem("tatan:favorites");
-        const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-        setFavorites(Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : []);
-      } catch {
-        setFavorites([]);
-      }
-    }
-    loadFavorites();
-    window.addEventListener("tatan:storage-sync", loadFavorites);
-    return () => window.removeEventListener("tatan:storage-sync", loadFavorites);
-  }, []);
+  const [favorites, setFavorites] = useLocalStringArray("tatan:favorites");
 
   const categoryTools = useMemo(() => {
     return TOOLS_CATALOG.filter((t) => t.category === categoryId);
@@ -49,16 +35,9 @@ export default function CategoryLandingPageClient({ categoryId }: CategoryLandin
   }, [categoryTools, query]);
 
   function toggleFavorite(toolId: string) {
-    setFavorites((prev) => {
-      const next = prev.includes(toolId) ? prev.filter((id) => id !== toolId) : [toolId, ...prev];
-      try {
-        localStorage.setItem("tatan:favorites", JSON.stringify(next));
-        window.dispatchEvent(new Event("tatan:storage-sync"));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
+    setFavorites((prev) =>
+      prev.includes(toolId) ? prev.filter((id) => id !== toolId) : [toolId, ...prev]
+    );
   }
 
   function handleSelectTool(toolId: string) {

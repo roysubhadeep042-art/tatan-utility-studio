@@ -1,15 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CategoryIcon, ChevronRightIcon } from "@/components/shell/icons";
 import {
   detectDroppedFiles,
   detectPastedText,
+  normalizeSlug,
   type DetectionResult,
 } from "@/data/toolsRegistry";
-import { openToolFromHome } from "./shellActions";
+import { recordToolAccess } from "./shellActions";
 
 export function UniversalDropzone() {
+  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const [isOver, setIsOver] = useState(false);
@@ -53,7 +56,9 @@ export function UniversalDropzone() {
     const detection = detectDroppedFiles(Array.from(fileList));
     setFileDetection(detection);
     if (detection.recommendedTools[0]) {
-      openToolFromHome(detection.recommendedTools[0], { text: `[Uploaded file: ${fileList[0].name}]` });
+      const first = detection.recommendedTools[0];
+      recordToolAccess(first, { text: `[Uploaded file: ${fileList[0].name}]` });
+      router.push(`/tools/${normalizeSlug(first.id)}`);
     }
   }
 
@@ -189,8 +194,10 @@ export function UniversalDropzone() {
                   <button
                     type="button"
                     onClick={() => {
-                      if (activeDetection.recommendedTools[0]) {
-                        openToolFromHome(activeDetection.recommendedTools[0], { text: inputValue });
+                      const first = activeDetection.recommendedTools[0];
+                      if (first) {
+                        recordToolAccess(first, { text: inputValue });
+                        router.push(`/tools/${normalizeSlug(first.id)}`);
                       }
                     }}
                     className="cursor-pointer rounded-[var(--r-sm)] bg-[var(--accent)] px-2.5 py-1 text-[11.5px] font-bold text-[var(--accent-fg)] hover:opacity-90"
@@ -233,7 +240,9 @@ export function UniversalDropzone() {
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && activeDetection?.recommendedTools[0]) {
                   e.preventDefault();
-                  openToolFromHome(activeDetection.recommendedTools[0], { text: inputValue });
+                  const first = activeDetection.recommendedTools[0];
+                  recordToolAccess(first, { text: inputValue });
+                  router.push(`/tools/${normalizeSlug(first.id)}`);
                 }
               }}
               placeholder='Paste {"json": true}, eyJ..., Base64, CSV rows, or https://...'
@@ -264,7 +273,10 @@ export function UniversalDropzone() {
               <button
                 key={tool.id}
                 type="button"
-                onClick={() => openToolFromHome(tool, { text: inputValue })}
+                onClick={() => {
+                  recordToolAccess(tool, { text: inputValue });
+                  router.push(`/tools/${normalizeSlug(tool.id)}`);
+                }}
                 className={[
                   "btn h-8 cursor-pointer px-3 text-[12px]",
                   index === 0 ? "tactile-primary" : "btn-secondary",

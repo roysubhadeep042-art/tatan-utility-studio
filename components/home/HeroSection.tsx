@@ -43,6 +43,10 @@ export function HeroSection() {
           <span>100% Offline Ready</span>
         </div>
       </div>
+
+      <p className="mt-3 font-mono text-[11px] font-semibold tracking-wider text-[var(--ink-3)]">
+        100% LOCAL BROWSER EXECUTION · 0 BYTES UPLOADED
+      </p>
     </section>
   );
 }

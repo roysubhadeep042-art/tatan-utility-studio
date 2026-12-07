@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CATEGORIES, TOOLS_CATALOG, STORAGE_KEYS, type ToolItem } from "@/components/shell/catalog";
 import { CategoryIcon, ChevronRightIcon, StarIcon, ClockIcon } from "@/components/shell/icons";
+import { useLocalStringArray } from "@/lib/useLocalStorage";
 import Papa from "papaparse";
 import JSZip from "jszip";
 import { PDFDocument } from "pdf-lib";
@@ -19,19 +20,22 @@ const FALLBACK_TOOL: ToolItem = {
   description: "Process text, files, or data locally in your browser.",
 };
 
+const COMPRESS_MAX_WIDTH = 1200;
+
 export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
   const tool = rawTool ?? FALLBACK_TOOL;
   const categoryMeta = CATEGORIES.find((c) => c.id === tool.category) ?? CATEGORIES[0];
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [isFavorite, setIsFavorite] = useState(false);
+  const [favoriteIds, setFavoriteIds] = useLocalStringArray(STORAGE_KEYS.favorites);
+  const [recentIds, setRecentIds] = useLocalStringArray(STORAGE_KEYS.recent);
+  const isFavorite = favoriteIds.includes(tool.id);
+
   const [isOver, setIsOver] = useState(false);
   const [inputText, setInputText] = useState("");
   const [outputResult, setOutputResult] = useState("");
   const [copied, setCopied] = useState(false);
-  const [recentTools, setRecentTools] = useState<ToolItem[]>([]);
 
-  // Tool specific interactive states
   // 1. Photo Editor / Compressor / Converter
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState("");
@@ -40,21 +44,12 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
   const [saturation, setSaturation] = useState(100);
   const [rotation, setRotation] = useState(0);
   const [compressQuality, setCompressQuality] = useState(80);
-  const [compressMaxWidth, setCompressMaxWidth] = useState(1200);
   const [targetFormat, setTargetFormat] = useState<"image/png" | "image/jpeg" | "image/webp" | "image/avif">("image/jpeg");
   const [processedImageUrl, setProcessedImageUrl] = useState("");
   const [processedImageSize, setProcessedImageSize] = useState<number>(0);
 
   // 2. PDF Tools
   const [pdfFiles, setPdfFiles] = useState<File[]>([]);
-  const [pdfStatus, setPdfStatus] = useState("");
-
-  // 3. CSV Studio
-  const [csvData, setCsvData] = useState<any[]>([]);
-  const [csvColumns, setCsvColumns] = useState<string[]>([]);
-  const [csvSearch, setCsvSearch] = useState("");
-  const [sortCol, setSortCol] = useState<string>("");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
   // 4. Password Generator
   const [pwdLength, setPwdLength] = useState(16);
@@ -62,10 +57,8 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
   const [pwdLower, setPwdLower] = useState(true);
   const [pwdNumbers, setPwdNumbers] = useState(true);
   const [pwdSymbols, setPwdSymbols] = useState(true);
-  const [generatedPassword, setGeneratedPassword] = useState("");
 
   // 5. Unit Converter
-  const [convCategory, setConvCategory] = useState<"length" | "weight" | "temperature" | "data" | "speed">("length");
   const [convVal, setConvVal] = useState("1");
   const [convFrom, setConvFrom] = useState("m");
   const [convTo, setConvTo] = useState("ft");
@@ -74,34 +67,30 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
   const [wordText, setWordText] = useState("");
 
   useEffect(() => {
-    try {
-      const favs: string[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.favorites) || "[]");
-      setIsFavorite(favs.includes(tool.id));
-
-      const recents: string[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.recent) || "[]");
-      const nextRecents = recents
-        .filter((id) => id !== tool.id)
-        .map((id) => TOOLS_CATALOG.find((t) => t.id === id))
-        .filter((t): t is ToolItem => Boolean(t))
-        .slice(0, 5);
-      setRecentTools(nextRecents);
-
-      const updatedRecents = [tool.id, ...recents.filter((id) => id !== tool.id)].slice(0, 20);
-      localStorage.setItem(STORAGE_KEYS.recent, JSON.stringify(updatedRecents));
-      window.dispatchEvent(new Event("tatan:storage-sync"));
-
-      const prefilled = sessionStorage.getItem(`tatan:input:${tool.id}`);
-      if (prefilled) {
-        if (tool.id.includes("word-counter")) setWordText(prefilled);
-        else setInputText(prefilled);
-        sessionStorage.removeItem(`tatan:input:${tool.id}`);
+    setRecentIds((prev) =>
+      [tool.id, ...prev.filter((id) => id !== tool.id)].slice(0, 20),
+    );
+    const frame = requestAnimationFrame(() => {
+      try {
+        const prefilled = sessionStorage.getItem(`tatan:input:${tool.id}`);
+        if (prefilled) {
+          if (tool.id.includes("word-counter")) setWordText(prefilled);
+          else setInputText(prefilled);
+          sessionStorage.removeItem(`tatan:input:${tool.id}`);
+        }
+      } catch {
+        // Ignore
       }
-    } catch {
-      // Ignore
-    }
-  }, [tool.id]);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [tool.id, setRecentIds]);
 
-  // Handle file or text inputs
+  const recentTools = recentIds
+    .filter((id) => id !== tool.id)
+    .map((id) => TOOLS_CATALOG.find((t) => t.id === id))
+    .filter((t): t is ToolItem => Boolean(t))
+    .slice(0, 5);
+
   function handleFilesSelected(files: FileList | File[]) {
     const fileArr = Array.from(files);
     if (fileArr.length === 0) return;
@@ -114,29 +103,30 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
       setInputText(`[Loaded Image: ${f.name} (${Math.round(f.size / 1024)} KB)]`);
     } else if (tool.id.includes("pdf")) {
       setPdfFiles(fileArr);
-      setPdfStatus(`Loaded ${fileArr.length} PDF file(s). Ready to process.`);
       setInputText(fileArr.map((f) => f.name).join(", "));
+      setOutputResult(`Loaded ${fileArr.length} PDF file(s). Ready to process.`);
     } else if (tool.id.includes("csv")) {
       const f = fileArr[0];
       const reader = new FileReader();
       reader.onload = (e) => {
-        const text = e.target?.result as string;
+        const text = (e.target?.result as string) ?? "";
         setInputText(text);
         Papa.parse(text, {
           header: true,
           skipEmptyLines: true,
-          complete: (results: { data: any[] }) => {
+          complete: (results: { data: Record<string, unknown>[] }) => {
             if (results.data && results.data.length > 0) {
-              setCsvData(results.data);
-              setCsvColumns(Object.keys(results.data[0] as object));
+              setOutputResult(
+                `Parsed CSV: ${results.data.length} rows, ${Object.keys(results.data[0]).length} columns.`
+              );
             }
           },
         });
       };
       reader.readAsText(f);
     } else if (tool.id.includes("zip")) {
-      setPdfStatus(`Loaded ${fileArr.length} file(s) for ZIP archive.`);
       setInputText(fileArr.map((f) => f.name).join(", "));
+      setOutputResult(`Loaded ${fileArr.length} file(s) for ZIP archive.`);
     } else {
       const f = fileArr[0];
       const reader = new FileReader();
@@ -148,7 +138,6 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
     }
   }
 
-  // Tool 1-3: Photo Editor / Compressor / Converter execution
   async function runImageTransformation() {
     if (!imageFile && !imagePreviewUrl) {
       setOutputResult("Please upload an image first.");
@@ -163,9 +152,9 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
     let w = img.width;
     let h = img.height;
 
-    if (tool.id.includes("image-compressor") && compressMaxWidth && w > compressMaxWidth) {
-      h = Math.round((h * compressMaxWidth) / w);
-      w = compressMaxWidth;
+    if (tool.id.includes("image-compressor") && w > COMPRESS_MAX_WIDTH) {
+      h = Math.round((h * COMPRESS_MAX_WIDTH) / w);
+      w = COMPRESS_MAX_WIDTH;
     }
 
     if (rotation === 90 || rotation === 270) {
@@ -198,16 +187,16 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
     const dataUrl = canvas.toDataURL(targetFormat, quality);
     setProcessedImageUrl(dataUrl);
 
-    // Estimate size
     const head = dataUrl.indexOf(",") + 1;
     const base64Bytes = dataUrl.length - head;
     const byteSize = Math.round((base64Bytes * 3) / 4);
     setProcessedImageSize(byteSize);
 
-    setOutputResult(`Successfully processed ${img.width}x${img.height} image.\nOutput format: ${targetFormat}\nEstimated Size: ${Math.round(byteSize / 1024)} KB (Original: ${Math.round((imageFile?.size ?? 0) / 1024)} KB)`);
+    setOutputResult(
+      `Successfully processed ${img.width}x${img.height} image.\nOutput format: ${targetFormat}\nEstimated Size: ${Math.round(byteSize / 1024)} KB (Original: ${Math.round((imageFile?.size ?? 0) / 1024)} KB)`
+    );
   }
 
-  // Tool 4-6: PDF Operations (merge, split, compress via pdf-lib)
   async function runPdfOperation() {
     if (pdfFiles.length === 0) {
       setOutputResult("Please upload at least one PDF file first.");
@@ -230,7 +219,9 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
         a.download = "merged.pdf";
         a.click();
         URL.revokeObjectURL(url);
-        setOutputResult(`Successfully merged ${pdfFiles.length} PDFs into a single document (${Math.round(mergedBytes.byteLength / 1024)} KB).\nDownloaded merged.pdf.`);
+        setOutputResult(
+          `Successfully merged ${pdfFiles.length} PDFs into a single document (${Math.round(mergedBytes.byteLength / 1024)} KB).\nDownloaded merged.pdf.`
+        );
         return;
       }
       if (tool.id.includes("split-pdf") || tool.id.includes("compress-pdf")) {
@@ -238,16 +229,18 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
         const buf = await file.arrayBuffer();
         const pdf = await PDFDocument.load(buf);
         const compressedBytes = await pdf.save({ useObjectStreams: true });
-        setOutputResult(`Successfully optimized & re-serialized PDF streams for ${file.name}.\nNew size: ${Math.round(compressedBytes.byteLength / 1024)} KB (Original: ${Math.round(file.size / 1024)} KB).`);
+        setOutputResult(
+          `Successfully optimized & re-serialized PDF streams for ${file.name}.\nNew size: ${Math.round(compressedBytes.byteLength / 1024)} KB (Original: ${Math.round(file.size / 1024)} KB).`
+        );
         return;
       }
       setOutputResult("PDF operation completed successfully locally.");
-    } catch (err: any) {
-      setOutputResult(`PDF Error: ${err?.message || err}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setOutputResult(`PDF Error: ${msg}`);
     }
   }
 
-  // Tool 7: CSV Studio
   function handleCsvProcess() {
     const text = inputText.trim();
     if (!text) {
@@ -257,17 +250,16 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
     Papa.parse(text, {
       header: true,
       skipEmptyLines: true,
-      complete: (results: { data: any[] }) => {
+      complete: (results: { data: Record<string, unknown>[] }) => {
         if (results.data && results.data.length > 0) {
-          setCsvData(results.data);
-          setCsvColumns(Object.keys(results.data[0] as object));
-          setOutputResult(`Parsed CSV successfully: ${results.data.length} rows, ${Object.keys(results.data[0] as object).length} columns.`);
+          setOutputResult(
+            `Parsed CSV successfully: ${results.data.length} rows, ${Object.keys(results.data[0]).length} columns.`
+          );
         }
       },
     });
   }
 
-  // Tool 8: JSON Formatter
   function handleJsonFormat() {
     const text = inputText.trim();
     if (!text) {
@@ -275,14 +267,14 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
       return;
     }
     try {
-      const parsed = JSON.parse(text);
+      const parsed: unknown = JSON.parse(text);
       setOutputResult(JSON.stringify(parsed, null, 2));
-    } catch (err: any) {
-      setOutputResult(`JSON Syntax Error:\n${err.message}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setOutputResult(`JSON Syntax Error:\n${msg}`);
     }
   }
 
-  // Tool 9: Password Generator
   function generatePassword() {
     let chars = "";
     if (pwdUpper) chars += "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -290,7 +282,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
     if (pwdNumbers) chars += "0123456789";
     if (pwdSymbols) chars += "!@#$%^&*()_+-=[]{}|;:,.<>?";
     if (!chars) {
-      setGeneratedPassword("Please select at least one character set.");
+      setOutputResult("Please select at least one character set.");
       return;
     }
     const array = new Uint32Array(pwdLength);
@@ -299,23 +291,32 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
     for (let i = 0; i < pwdLength; i++) {
       result += chars[array[i] % chars.length];
     }
-    setGeneratedPassword(result);
-    setOutputResult(`Generated Secure Password:\n${result}\n\nEntropy: ~${Math.round(pwdLength * Math.log2(chars.length))} bits (Cryptographically secure via crypto.getRandomValues)`);
+    setOutputResult(
+      `Generated Secure Password:\n${result}\n\nEntropy: ~${Math.round(pwdLength * Math.log2(chars.length))} bits (Cryptographically secure via crypto.getRandomValues)`
+    );
   }
 
-  // Tool 10: Unit Converter
   function handleUnitConvert() {
     const val = parseFloat(convVal) || 0;
-    let res = val;
-    // Simple length conversion demo
-    if (convCategory === "length") {
-      const meters = convFrom === "km" ? val * 1000 : convFrom === "cm" ? val / 100 : convFrom === "ft" ? val * 0.3048 : val;
-      res = convTo === "km" ? meters / 1000 : convTo === "cm" ? meters * 100 : convTo === "ft" ? meters / 0.3048 : meters;
-    }
+    const meters =
+      convFrom === "km"
+        ? val * 1000
+        : convFrom === "cm"
+          ? val / 100
+          : convFrom === "ft"
+            ? val * 0.3048
+            : val;
+    const res =
+      convTo === "km"
+        ? meters / 1000
+        : convTo === "cm"
+          ? meters * 100
+          : convTo === "ft"
+            ? meters / 0.3048
+            : meters;
     setOutputResult(`${val} ${convFrom} = ${res} ${convTo}`);
   }
 
-  // Tool 11: ZIP Creator
   async function handleZipCreate() {
     const zip = new JSZip();
     zip.file("readme.txt", "Created with Tatan 100% browser-local studio.");
@@ -332,7 +333,6 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
     setOutputResult("Successfully generated and downloaded tatan-archive.zip containing local files.");
   }
 
-  // Tool 12: Word Counter
   const wordCount = wordText ? wordText.trim().split(/\s+/).length : 0;
   const charCount = wordText.length;
   const sentenceCount = wordText ? wordText.split(/[.!?]+/).filter(Boolean).length : 0;
@@ -341,11 +341,11 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
 
   function handleProcess() {
     if (tool.id.includes("photo-editor") || tool.id.includes("image-")) {
-      runImageTransformation();
+      void runImageTransformation();
       return;
     }
     if (tool.id.includes("pdf")) {
-      runPdfOperation();
+      void runPdfOperation();
       return;
     }
     if (tool.id.includes("csv")) {
@@ -365,11 +365,13 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
       return;
     }
     if (tool.id.includes("zip")) {
-      handleZipCreate();
+      void handleZipCreate();
       return;
     }
     if (tool.id.includes("word-counter")) {
-      setOutputResult(`Words: ${wordCount}\nCharacters: ${charCount}\nSentences: ${sentenceCount}\nParagraphs: ${paragraphCount}\nReading time: ~${readingTime} min`);
+      setOutputResult(
+        `Words: ${wordCount}\nCharacters: ${charCount}\nSentences: ${sentenceCount}\nParagraphs: ${paragraphCount}\nReading time: ~${readingTime} min`
+      );
       return;
     }
 
@@ -383,7 +385,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
 
   function handleCopy() {
     if (!outputResult) return;
-    navigator.clipboard.writeText(outputResult);
+    void navigator.clipboard.writeText(outputResult);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
@@ -422,18 +424,11 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
           <button
             type="button"
             onClick={() => {
-              setIsFavorite((prev) => {
-                const next = !prev;
-                try {
-                  const favs: string[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.favorites) || "[]");
-                  const updated = next ? [tool.id, ...favs.filter((id) => id !== tool.id)] : favs.filter((id) => id !== tool.id);
-                  localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(updated));
-                  window.dispatchEvent(new Event("tatan:storage-sync"));
-                } catch {
-                  // ignore
-                }
-                return next;
-              });
+              setFavoriteIds((prev) =>
+                prev.includes(tool.id)
+                  ? prev.filter((id) => id !== tool.id)
+                  : [tool.id, ...prev],
+              );
             }}
             className={[
               "btn h-8 cursor-pointer px-3 text-[12px] shadow-[var(--sh-sm)]",
@@ -481,7 +476,6 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
 
       {/* Main Workspace Grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left Column: Input Zone / Interactive Tool UI */}
         <div className="space-y-4 lg:col-span-7">
           <input
             ref={fileInputRef}
@@ -495,7 +489,6 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
             }}
           />
 
-          {/* Category-tinted drag-and-drop zone */}
           <div
             data-over={isOver ? "" : undefined}
             onDragEnter={(e) => {
@@ -549,7 +542,6 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
             </div>
           </div>
 
-          {/* Interactive UI per Tool */}
           {tool.id.includes("photo-editor") || tool.id.includes("image-") ? (
             <div className="card p-4 space-y-4">
               <h2 className="label">Image Adjustments</h2>
@@ -579,7 +571,15 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               <div className="flex items-center gap-4 pt-2">
                 <div>
                   <label className="text-[12px] font-semibold text-[var(--ink-2)]">Format:</label>
-                  <select value={targetFormat} onChange={(e) => setTargetFormat(e.target.value as any)} className="field ml-2 rounded-[var(--r-sm)] p-1.5 text-[13px]">
+                  <select
+                    value={targetFormat}
+                    onChange={(e) =>
+                      setTargetFormat(
+                        e.target.value as "image/png" | "image/jpeg" | "image/webp" | "image/avif"
+                      )
+                    }
+                    className="field ml-2 rounded-[var(--r-sm)] p-1.5 text-[13px]"
+                  >
                     <option value="image/jpeg">JPEG</option>
                     <option value="image/png">PNG</option>
                     <option value="image/webp">WebP</option>
@@ -698,9 +698,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
           </div>
         </div>
 
-        {/* Right Column: Options Sidebar & Output Preview */}
         <div className="space-y-4 lg:col-span-5">
-          {/* Output Control Panel */}
           <div className="card p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="label">Output Result</h2>
@@ -727,6 +725,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
             {processedImageUrl ? (
               <div className="space-y-3 text-center">
                 <div className="overflow-hidden rounded-[var(--r)] border border-[var(--edge)] bg-[var(--surface-2)] p-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={processedImageUrl} alt="Processed preview" className="mx-auto max-h-48 object-contain rounded" />
                 </div>
                 <div className="text-[12px] font-semibold text-[var(--ink-2)]">
@@ -740,7 +739,6 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
             </pre>
           </div>
 
-          {/* Recent tools strip */}
           {recentTools.length > 0 && (
             <div className="card p-4 space-y-2.5">
               <div className="flex items-center gap-2">

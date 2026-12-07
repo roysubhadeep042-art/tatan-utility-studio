@@ -2,111 +2,75 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { ViewModeSwitcher } from "@/components/spatial/ViewModeSwitcher";
 import { getCategoryBySlug, normalizeSlug } from "@/data/toolsRegistry";
+import {
+  notifyStorageSync,
+  useLocalString,
+  useLocalStringArray,
+} from "@/lib/useLocalStorage";
 import { STORAGE_KEYS, type CategoryId, type ToolItem } from "./catalog";
 import { Header } from "./Header";
 import { SearchModal, ShortcutsModal, SupportModal, type SearchFilter } from "./Modals";
 import { Sidebar, type ActiveNav } from "./Sidebar";
 
-function readStringArray(key: string): string[] {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [theme, setTheme] = useState<"light" | "dark">("light");
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [activeNav, setActiveNav] = useState<ActiveNav>("home");
-  const [lang, setLang] = useState("EN");
-  const [recentIds, setRecentIds] = useState<string[]>([]);
-  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [storedTheme, setStoredTheme] = useLocalString(STORAGE_KEYS.theme, "light");
+  const theme: "light" | "dark" = storedTheme === "dark" ? "dark" : "light";
 
+  const [storedCollapsed, setStoredCollapsed] = useLocalString(
+    STORAGE_KEYS.sidebarCollapsed,
+    "0",
+  );
+  const collapsed = storedCollapsed === "1";
+
+  const [lang, setLang] = useLocalString(STORAGE_KEYS.lang, "EN");
+  const [recentIds, setRecentIds] = useLocalStringArray(STORAGE_KEYS.recent);
+  const [favoriteIds, setFavoriteIds] = useLocalStringArray(STORAGE_KEYS.favorites);
+
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [navOverride, setNavOverride] = useState<ActiveNav | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchFilter, setSearchFilter] = useState<SearchFilter>("all");
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
 
-  // Hydrate persisted state from localStorage after mount
-  useEffect(() => {
-    try {
-      const savedTheme = localStorage.getItem(STORAGE_KEYS.theme);
-      if (savedTheme === "dark" || savedTheme === "light") {
-        setTheme(savedTheme);
-        document.documentElement.dataset.theme = savedTheme;
-      } else {
-        document.documentElement.dataset.theme = "light";
-      }
-
-      if (localStorage.getItem(STORAGE_KEYS.sidebarCollapsed) === "1") {
-        setCollapsed(true);
-      }
-
-      const savedLang = localStorage.getItem(STORAGE_KEYS.lang);
-      if (savedLang) setLang(savedLang);
-    } catch {
-      // Ignore storage access errors
-    }
-
-    setRecentIds(readStringArray(STORAGE_KEYS.recent));
-    setFavoriteIds(readStringArray(STORAGE_KEYS.favorites));
-  }, []);
-
-  useEffect(() => {
-    if (pathname === "/") {
-      setActiveNav("home");
-    } else if (pathname.startsWith("/category/")) {
+  const derivedNav: ActiveNav = (() => {
+    if (pathname === "/") return navOverride ?? "home";
+    if (pathname.startsWith("/category/")) {
       const catSlug = pathname.replace("/category/", "").split("/")[0] ?? "";
       const matched = getCategoryBySlug(catSlug);
-      if (matched) setActiveNav(matched.id);
+      if (matched) return matched.id;
     }
-  }, [pathname]);
+    return navOverride ?? "home";
+  })();
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === "dark" ? "light" : "dark";
-      document.documentElement.dataset.theme = next;
-      try {
-        localStorage.setItem(STORAGE_KEYS.theme, next);
-      } catch {
-        // Ignore
-      }
-      return next;
-    });
-  }, []);
+    const next = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    setStoredTheme(next);
+  }, [theme, setStoredTheme]);
 
   const toggleCollapsed = useCallback(() => {
-    setCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(STORAGE_KEYS.sidebarCollapsed, next ? "1" : "0");
-      } catch {
-        // Ignore
-      }
-      return next;
-    });
-  }, []);
+    setStoredCollapsed(collapsed ? "0" : "1");
+  }, [collapsed, setStoredCollapsed]);
 
-  const handleChangeLang = useCallback((code: string) => {
-    setLang(code);
-    try {
-      localStorage.setItem(STORAGE_KEYS.lang, code);
-    } catch {
-      // Ignore
-    }
-  }, []);
+  const handleChangeLang = useCallback(
+    (code: string) => {
+      setLang(code);
+    },
+    [setLang],
+  );
 
   const openSearch = useCallback((filter: SearchFilter = "all") => {
-    if (filter === "recent") setActiveNav("recent");
-    else if (filter === "favorites") setActiveNav("favorites");
+    if (filter === "recent") setNavOverride("recent");
+    else if (filter === "favorites") setNavOverride("favorites");
     setSearchFilter(filter);
     setShortcutsOpen(false);
     setSupportOpen(false);
@@ -114,52 +78,37 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   const handleSelectCategory = useCallback((id: CategoryId) => {
-    setActiveNav(id);
+    setNavOverride(id);
   }, []);
 
   const handleSelectTool = useCallback(
     (tool: ToolItem) => {
       const slug = normalizeSlug(tool.id);
-      setRecentIds((prev) => {
-        const next = [slug, ...prev.filter((id) => id !== slug)].slice(0, 20);
-        try {
-          localStorage.setItem(STORAGE_KEYS.recent, JSON.stringify(next));
-          window.dispatchEvent(new Event("tatan:storage-sync"));
-        } catch {
-          // Ignore
-        }
-        return next;
-      });
+      setRecentIds((prev) => [slug, ...prev.filter((id) => id !== slug)].slice(0, 20));
       router.push(`/tools/${slug}`);
     },
-    [router],
+    [router, setRecentIds],
   );
 
-  const handleToggleFavorite = useCallback((toolId: string) => {
-    setFavoriteIds((prev) => {
-      const next = prev.includes(toolId)
-        ? prev.filter((id) => id !== toolId)
-        : [toolId, ...prev];
-      try {
-        localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(next));
-        window.dispatchEvent(new Event("tatan:storage-sync"));
-      } catch {
-        // Ignore
-      }
-      return next;
-    });
-  }, []);
+  const handleToggleFavorite = useCallback(
+    (toolId: string) => {
+      setFavoriteIds((prev) =>
+        prev.includes(toolId)
+          ? prev.filter((id) => id !== toolId)
+          : [toolId, ...prev],
+      );
+    },
+    [setFavoriteIds],
+  );
 
   const handleClearSaved = useCallback(() => {
-    setRecentIds([]);
-    setFavoriteIds([]);
     try {
       localStorage.removeItem(STORAGE_KEYS.recent);
       localStorage.removeItem(STORAGE_KEYS.favorites);
-      window.dispatchEvent(new Event("tatan:storage-sync"));
     } catch {
       // Ignore
     }
+    notifyStorageSync();
   }, []);
 
   useEffect(() => {
@@ -177,20 +126,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       setSupportOpen(false);
       setShortcutsOpen(true);
     }
-    function onStorageSync() {
-      setRecentIds(readStringArray(STORAGE_KEYS.recent));
-      setFavoriteIds(readStringArray(STORAGE_KEYS.favorites));
-    }
 
     window.addEventListener("tatan:open-search", onOpenSearch);
     window.addEventListener("tatan:open-support", onOpenSupport);
     window.addEventListener("tatan:open-shortcuts", onOpenShortcuts);
-    window.addEventListener("tatan:storage-sync", onStorageSync);
     return () => {
       window.removeEventListener("tatan:open-search", onOpenSearch);
       window.removeEventListener("tatan:open-support", onOpenSupport);
       window.removeEventListener("tatan:open-shortcuts", onOpenShortcuts);
-      window.removeEventListener("tatan:storage-sync", onStorageSync);
     };
   }, [openSearch]);
 
@@ -250,12 +193,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Sidebar
           collapsed={collapsed}
           mobileOpen={mobileOpen}
-          activeNav={activeNav}
+          activeNav={derivedNav}
           recentCount={recentIds.length}
           favoritesCount={favoriteIds.length}
           onToggleCollapse={toggleCollapsed}
           onCloseMobile={() => setMobileOpen(false)}
-          onSelectHome={() => setActiveNav("home")}
+          onSelectHome={() => setNavOverride("home")}
           onOpenSearch={openSearch}
           onOpenSupport={() => {
             setSearchOpen(false);
@@ -270,11 +213,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           onSelectCategory={handleSelectCategory}
         />
 
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
           <Header
             theme={theme}
             lang={lang}
-            activeNav={activeNav}
+            activeNav={derivedNav}
             onToggleTheme={toggleTheme}
             onChangeLang={handleChangeLang}
             onOpenMobileSidebar={() => setMobileOpen(true)}
@@ -295,6 +238,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <main id="main" className="min-h-0 flex-1 overflow-y-auto">
             {children}
           </main>
+
+          {pathname === "/" && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-5 z-40 flex justify-center px-4">
+              <ViewModeSwitcher />
+            </div>
+          )}
         </div>
       </div>
 
