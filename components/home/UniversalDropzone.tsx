@@ -71,7 +71,7 @@ export function UniversalDropzone() {
   return (
     <section
       aria-label="Quick-Launch Command and Drop Bar"
-      className="card anim-rise mt-7 overflow-hidden p-3 sm:p-4"
+      className="anim-rise overflow-hidden rounded-2xl border border-white/90 bg-white/80 p-3 shadow-xl backdrop-blur-xl sm:p-4"
       style={{ animationDelay: "60ms" }}
     >
       <input

@@ -76,9 +76,12 @@
   --magenta: #e879f9;
   --tan: #cbd5e1;
   --rose: #f472b6;
-  --accent: #4f46e5;
+  --accent: #1d4ed8;
   --accent-fg: #ffffff;
-  --focus: #4f46e5;
+  --focus: #1d4ed8;
+  --studio-accent: #1d4ed8;
+  --studio-accent-2: #0ea5e9;
+  --studio-soft: #dbeafe;
   --highlight: #10b981;
   --highlight-soft: #d1fae5;
   --cat: var(--highlight-soft);
@@ -430,7 +433,7 @@ html[data-theme="dark"] {
     isolation: isolate;
     display: inline-block;
     padding: 0 0.06em;
-    background: linear-gradient(110deg, var(--accent) 0%, #059669 100%);
+    background: linear-gradient(110deg, var(--studio-accent) 0%, var(--studio-accent-2) 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -446,8 +449,8 @@ html[data-theme="dark"] {
     border-radius: 9999px;
     background: linear-gradient(
       90deg,
-      color-mix(in srgb, var(--accent) 26%, transparent),
-      color-mix(in srgb, var(--highlight) 32%, transparent)
+      color-mix(in srgb, var(--studio-accent) 26%, transparent),
+      color-mix(in srgb, var(--studio-accent-2) 32%, transparent)
     );
     z-index: -1;
   }

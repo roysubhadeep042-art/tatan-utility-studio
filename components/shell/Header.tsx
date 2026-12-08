@@ -1,28 +1,28 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutGrid, Orbit } from "lucide-react";
+import { LayoutGrid, Orbit, Palette, Sparkles } from "lucide-react";
+import { normalizeSlug } from "@/data/toolsRegistry";
+import { getStudioTheme, STUDIO_THEMES } from "@/lib/studioThemes";
 import { useViewModeStore } from "@/store/useViewModeStore";
-import { CATEGORIES, LANGUAGES } from "./catalog";
-import type { ActiveNav } from "./Sidebar";
+import { CATEGORIES, LANGUAGES, TOOLS_CATALOG, type ToolItem } from "./catalog";
 import {
+  CategoryIcon,
   ChevronDownIcon,
+  ChevronRightIcon,
   KeyboardIcon,
   LanguagesIcon,
-  MenuIcon,
-  MoonIcon,
+  SearchIcon,
   SettingsIcon,
-  SunIcon,
+  TatanLogo,
 } from "./icons";
 
 interface HeaderProps {
-  theme: "light" | "dark";
   lang: string;
-  activeNav: ActiveNav;
-  onToggleTheme: () => void;
   onChangeLang: (code: string) => void;
-  onOpenMobileSidebar: () => void;
+  onSelectTool: (tool: ToolItem) => void;
   onOpenSearch: () => void;
   onOpenShortcuts: () => void;
   onOpenSupport: () => void;
@@ -30,29 +30,61 @@ interface HeaderProps {
 }
 
 export function Header({
-  theme,
   lang,
-  activeNav,
-  onToggleTheme,
   onChangeLang,
-  onOpenMobileSidebar,
+  onSelectTool,
   onOpenSearch,
   onOpenShortcuts,
   onOpenSupport,
   onClearSaved,
 }: HeaderProps) {
-  const [langOpen, setLangOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const langRef = useRef<HTMLDivElement>(null);
-  const settingsRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const pathname = usePathname();
   const viewMode = useViewModeStore((s) => s.viewMode);
   const setViewMode = useViewModeStore((s) => s.setViewMode);
+  const studioTheme = useViewModeStore((s) => s.studioTheme);
+  const setStudioTheme = useViewModeStore((s) => s.setStudioTheme);
+  const activeTheme = getStudioTheme(studioTheme);
+
+  const [spotlightQuery, setSpotlightQuery] = useState("");
+  const [spotlightOpen, setSpotlightOpen] = useState(false);
+  const [spotlightIndex, setSpotlightIndex] = useState(0);
+
+  const [themeOpen, setThemeOpen] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const spotlightRef = useRef<HTMLDivElement>(null);
+  const spotlightInputRef = useRef<HTMLInputElement>(null);
+  const themeRef = useRef<HTMLDivElement>(null);
+  const langRef = useRef<HTMLDivElement>(null);
+  const settingsRef = useRef<HTMLDivElement>(null);
+
+  const spotlightResults = useMemo(() => {
+    const q = spotlightQuery.trim().toLowerCase();
+    if (!q) return TOOLS_CATALOG.slice(0, 8);
+    return TOOLS_CATALOG.filter(
+      (t) =>
+        t.name.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        t.category.toLowerCase().includes(q),
+    ).slice(0, 10);
+  }, [spotlightQuery]);
+
+  const clampedIndex = Math.min(
+    spotlightIndex,
+    Math.max(0, spotlightResults.length - 1),
+  );
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
       const target = e.target as Node;
+      if (spotlightOpen && spotlightRef.current && !spotlightRef.current.contains(target)) {
+        setSpotlightOpen(false);
+      }
+      if (themeOpen && themeRef.current && !themeRef.current.contains(target)) {
+        setThemeOpen(false);
+      }
       if (langOpen && langRef.current && !langRef.current.contains(target)) {
         setLangOpen(false);
       }
@@ -62,238 +94,390 @@ export function Header({
     }
     document.addEventListener("mousedown", handleOutside);
     return () => document.removeEventListener("mousedown", handleOutside);
-  }, [langOpen, settingsOpen]);
-
-  const activeCategory = CATEGORIES.find((c) => c.id === activeNav);
-  const breadcrumbLabel =
-    activeNav === "home"
-      ? "Dashboard"
-      : activeNav === "recent"
-        ? "Recent"
-        : activeNav === "favorites"
-          ? "Favorites"
-          : activeCategory?.label ?? "Dashboard";
+  }, [spotlightOpen, themeOpen, langOpen, settingsOpen]);
 
   return (
-    <header className="flex h-[var(--header-height)] shrink-0 items-center justify-between gap-3 border-b border-[var(--line-soft)] bg-[var(--paper)] px-4 md:px-6">
-      {/* Left: Mobile toggle + Breadcrumb + Ctrl+K Search trigger */}
-      <div className="flex min-w-0 items-center gap-3">
-        <button
-          type="button"
-          onClick={onOpenMobileSidebar}
-          aria-label="Open navigation"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--r)] border border-[var(--edge)] bg-[var(--surface)] text-[var(--ink-2)] hover:bg-[var(--hover)] md:hidden"
-        >
-          <MenuIcon className="h-4 w-4" />
-        </button>
-
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[13px]">
-          <span className="font-medium text-[var(--ink-2)]">Dashboard</span>
-          {breadcrumbLabel !== "Dashboard" && (
-            <>
-              <span className="text-[var(--ink-4)]">/</span>
-              <span className="font-semibold text-[var(--ink)]">{breadcrumbLabel}</span>
-            </>
-          )}
-        </nav>
-
-        <span className="hidden h-4 w-px bg-[var(--line-mid)] sm:inline-block" aria-hidden="true" />
-
-        <button
-          type="button"
-          onClick={onOpenSearch}
-          className="hidden cursor-pointer items-center gap-1.5 rounded-[var(--r-sm)] px-1.5 py-1 text-[13px] text-[var(--ink-3)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--ink)] sm:inline-flex"
-        >
-          <kbd className="rounded-[4px] border border-[var(--edge)] bg-[var(--surface)] px-1.5 py-0.5 font-sans text-[11px] font-medium leading-none text-[var(--ink-2)] shadow-[var(--sh-sm)]">
-            Ctrl
-          </kbd>
-          <kbd className="rounded-[4px] border border-[var(--edge)] bg-[var(--surface)] px-1.5 py-0.5 font-sans text-[11px] font-medium leading-none text-[var(--ink-2)] shadow-[var(--sh-sm)]">
-            K
-          </kbd>
-          <span className="ml-0.5 text-[var(--ink-3)]">search</span>
-        </button>
-      </div>
-
-      {/* Right: 3D ORBIT / BACK TO STUDIO toggle + Language selector + Local pill + Theme toggle + Settings */}
-      <div className="flex shrink-0 items-center gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            if (pathname !== "/") {
-              setViewMode("orbit");
-              router.push("/");
-              return;
-            }
-            setViewMode(viewMode === "studio" ? "orbit" : "studio");
-          }}
-          title={viewMode === "studio" || pathname !== "/" ? "Enter 3D Spatial Orbit" : "Return to 2D Utility Studio"}
-          className={[
-            "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[var(--r)] border px-3 font-mono text-[11px] font-bold tracking-wider shadow-[var(--sh-sm)] transition-all",
-            viewMode !== "studio" && pathname === "/"
-              ? "border-[#FF5500] bg-[#140a05] text-white shadow-[0_0_16px_rgba(255,85,0,0.3)]"
-              : "border-[var(--edge-strong)] bg-[color-mix(in_srgb,var(--accent)_10%,var(--surface))] text-[var(--ink)] hover:border-[var(--accent)]",
-          ].join(" ")}
-        >
-          {viewMode !== "studio" && pathname === "/" ? (
-            <>
-              <LayoutGrid className="h-3.5 w-3.5 text-[#00E5FF]" />
-              <span>BACK TO STUDIO</span>
-            </>
-          ) : (
-            <>
-              <Orbit className="h-3.5 w-3.5 text-[var(--accent)]" />
-              <span>3D ORBIT</span>
-            </>
-          )}
-        </button>
-
-        {/* Language selector */}
-        <div className="relative" ref={langRef}>
-          <button
-            type="button"
-            onClick={() => setLangOpen((v) => !v)}
-            aria-expanded={langOpen}
-            aria-haspopup="listbox"
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[var(--r)] border border-[var(--edge)] bg-[var(--surface)] px-2.5 text-[12px] font-semibold text-[var(--ink)] shadow-[var(--sh-sm)] transition-colors hover:bg-[var(--hover)]"
+    <header className="sticky top-0 z-40 border-b border-white/90 bg-white/85 shadow-sm backdrop-blur-xl">
+      <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
+        {/* Left: TATAN Brand + 100% Local • Zero Upload Pill */}
+        <div className="flex shrink-0 items-center gap-3">
+          <Link
+            href="/"
+            onClick={() => setViewMode("studio")}
+            className="flex items-center gap-2 rounded-xl px-1 py-0.5 transition-opacity hover:opacity-90"
+            title="Tatan Utility Studio"
           >
-            <LanguagesIcon className="h-3.5 w-3.5 text-[var(--ink-2)]" />
-            <span>{lang}</span>
-            <ChevronDownIcon className="h-3 w-3 text-[var(--ink-3)]" />
-          </button>
+            <TatanLogo className="h-7 w-7 shrink-0" />
+            <span className="font-display text-[16px] font-extrabold tracking-tight text-slate-900">
+              TATAN
+            </span>
+          </Link>
 
-          {langOpen && (
-            <div
-              role="listbox"
-              aria-label="Language"
-              className="glass-floating anim-pop absolute right-0 z-40 mt-1.5 w-36 overflow-hidden rounded-[var(--r)] p-1"
+          <div
+            className="hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold shadow-xs sm:inline-flex"
+            style={{
+              backgroundColor: activeTheme.tint,
+              borderColor: activeTheme.soft,
+              color: activeTheme.primary,
+            }}
+          >
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: activeTheme.secondary }}
+              aria-hidden="true"
+            />
+            <span>100% Local • Zero Upload</span>
+          </div>
+        </div>
+
+        {/* Center: Wide Spotlight Command Search Bar */}
+        <div className="relative mx-2 max-w-[520px] flex-1" ref={spotlightRef}>
+          <div
+            className="flex h-9 w-full items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 px-3.5 shadow-xs transition-all focus-within:border-[var(--studio-accent)] focus-within:ring-2 focus-within:ring-[color-mix(in_srgb,var(--studio-accent)_22%,transparent)]"
+          >
+            <SearchIcon className="h-4 w-4 shrink-0 text-slate-400" />
+            <input
+              ref={spotlightInputRef}
+              type="search"
+              value={spotlightQuery}
+              onFocus={() => setSpotlightOpen(true)}
+              onChange={(e) => {
+                setSpotlightQuery(e.target.value);
+                setSpotlightIndex(0);
+                setSpotlightOpen(true);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setSpotlightOpen(true);
+                  setSpotlightIndex((i) =>
+                    Math.min(spotlightResults.length - 1, i + 1),
+                  );
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setSpotlightIndex((i) => Math.max(0, i - 1));
+                } else if (e.key === "Enter" && spotlightResults[clampedIndex]) {
+                  e.preventDefault();
+                  const chosen = spotlightResults[clampedIndex];
+                  setSpotlightOpen(false);
+                  onSelectTool(chosen);
+                } else if (e.key === "Escape") {
+                  setSpotlightOpen(false);
+                  spotlightInputRef.current?.blur();
+                }
+              }}
+              placeholder="Search 465+ tools..."
+              aria-label="Spotlight command search"
+              className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={onOpenSearch}
+              title="Open full command palette (Ctrl+K)"
+              className="hidden shrink-0 cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-slate-500 hover:text-slate-900 sm:inline-flex"
             >
-              {LANGUAGES.map((item) => (
+              Ctrl+K
+            </button>
+          </div>
+
+          {spotlightOpen && (
+            <div className="anim-pop absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-2xl border border-white/95 bg-white/95 p-2 shadow-2xl backdrop-blur-2xl">
+              <div className="flex items-center justify-between px-2.5 py-1 text-[11px] font-semibold text-slate-500">
+                <span>
+                  {spotlightQuery.trim()
+                    ? `${spotlightResults.length} matching tools`
+                    : "Quick Spotlight Results"}
+                </span>
                 <button
-                  key={item.code}
                   type="button"
-                  role="option"
-                  aria-selected={lang === item.code}
                   onClick={() => {
-                    onChangeLang(item.code);
-                    setLangOpen(false);
+                    setSpotlightOpen(false);
+                    onOpenSearch();
                   }}
-                  className={[
-                    "flex w-full cursor-pointer items-center justify-between rounded-[var(--r-sm)] px-2.5 py-1.5 text-left text-[12px] font-medium transition-colors",
-                    lang === item.code
-                      ? "bg-[var(--ink)] text-[var(--paper)]"
-                      : "text-[var(--ink)] hover:bg-[var(--hover)]",
-                  ].join(" ")}
+                  className="cursor-pointer font-semibold text-[var(--studio-accent)] hover:underline"
                 >
-                  <span>{item.label}</span>
-                  <span className="text-[11px] opacity-70">{item.code}</span>
+                  Full Search →
                 </button>
-              ))}
+              </div>
+
+              {spotlightResults.length === 0 ? (
+                <div className="py-6 text-center text-[12.5px] text-slate-500">
+                  No tools matched &ldquo;{spotlightQuery}&rdquo;.
+                </div>
+              ) : (
+                <ul className="max-h-80 space-y-0.5 overflow-y-auto pt-1">
+                  {spotlightResults.map((tool, index) => {
+                    const cat = CATEGORIES.find((c) => c.id === tool.category);
+                    const isSelected = index === clampedIndex;
+                    return (
+                      <li key={tool.id}>
+                        <Link
+                          href={`/tools/${normalizeSlug(tool.id)}`}
+                          onMouseEnter={() => setSpotlightIndex(index)}
+                          onClick={() => {
+                            setSpotlightOpen(false);
+                            onSelectTool(tool);
+                          }}
+                          className={[
+                            "flex items-center justify-between gap-3 rounded-xl px-3 py-2 transition-colors",
+                            isSelected ? "bg-slate-100" : "hover:bg-slate-50",
+                          ].join(" ")}
+                        >
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            <span
+                              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 text-white shadow-xs"
+                              style={{ backgroundColor: activeTheme.primary }}
+                            >
+                              <CategoryIcon id={tool.category} className="h-3.5 w-3.5" />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block truncate text-[13px] font-bold text-slate-900">
+                                {tool.name}
+                              </span>
+                              <span className="block truncate text-[11.5px] text-slate-500">
+                                {tool.description}
+                              </span>
+                            </span>
+                          </span>
+                          <span className="flex shrink-0 items-center gap-1.5">
+                            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-semibold text-slate-600">
+                              {cat?.label}
+                            </span>
+                            <ChevronRightIcon className="h-3.5 w-3.5 text-slate-400" />
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
           )}
         </div>
 
-        {/* Local pill with .local-note dot */}
-        <div
-          title="100% browser-local processing. Your files never leave this device."
-          style={{
-            background:
-              theme === "dark"
-                ? "color-mix(in srgb, var(--mint) 22%, var(--surface))"
-                : "color-mix(in srgb, var(--mint) 55%, var(--surface))",
-          }}
-          className="inline-flex h-8 items-center rounded-[var(--r)] border border-[var(--edge-strong)] px-3 shadow-[var(--sh-sm)]"
-        >
-          <span className="local-note text-[var(--ink)]">Local</span>
-        </div>
+        {/* Right: 10-Color Theme Switcher, 3D Orbit Toggle, Language, Local, Settings */}
+        <div className="flex shrink-0 items-center gap-2">
+          {/* 10-Color Studio Theme Switcher */}
+          <div className="relative" ref={themeRef}>
+            <button
+              type="button"
+              onClick={() => setThemeOpen((v) => !v)}
+              aria-expanded={themeOpen}
+              aria-label="Switch studio theme"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/90 px-2.5 text-[12px] font-semibold text-slate-800 shadow-xs transition-colors hover:bg-white"
+            >
+              <span
+                className="h-3 w-3 rounded-full border border-black/10 shadow-xs"
+                style={{
+                  background: `linear-gradient(135deg, ${activeTheme.primary}, ${activeTheme.secondary})`,
+                }}
+              />
+              <span className="hidden md:inline">{activeTheme.label}</span>
+              <Palette className="h-3.5 w-3.5 text-slate-500 md:hidden" />
+              <ChevronDownIcon className="h-3 w-3 text-slate-400" />
+            </button>
 
-        {/* Light / Dark theme toggle */}
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-          title={theme === "dark" ? "Light mode (D)" : "Dark mode (D)"}
-          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--r)] border border-[var(--edge)] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--sh-sm)] transition-colors hover:bg-[var(--hover)]"
-        >
-          {theme === "dark" ? (
-            <SunIcon className="h-4 w-4" />
-          ) : (
-            <MoonIcon className="h-4 w-4" />
-          )}
-        </button>
+            {themeOpen && (
+              <div className="anim-pop absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-white/95 bg-white/95 p-3 shadow-2xl backdrop-blur-2xl">
+                <div className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <span className="flex items-center gap-1.5">
+                    <Sparkles className="h-3 w-3 text-[var(--studio-accent)]" />
+                    Studio Theme (10)
+                  </span>
+                  <span className="font-mono text-[10px] text-slate-400">
+                    {activeTheme.id}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {STUDIO_THEMES.map((item) => {
+                    const selected = item.id === studioTheme;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setStudioTheme(item.id);
+                          setThemeOpen(false);
+                        }}
+                        className={[
+                          "flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-[12px] font-semibold transition-all",
+                          selected
+                            ? "border-slate-900 bg-slate-900 text-white shadow-xs"
+                            : "border-slate-200/80 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50",
+                        ].join(" ")}
+                      >
+                        <span
+                          className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/10"
+                          style={{
+                            background: `linear-gradient(135deg, ${item.primary}, ${item.secondary})`,
+                          }}
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
 
-        {/* Settings button */}
-        <div className="relative" ref={settingsRef}>
+          {/* 3D ORBIT / BACK TO STUDIO Toggle */}
           <button
             type="button"
-            onClick={() => setSettingsOpen((v) => !v)}
-            aria-label="Settings"
-            aria-expanded={settingsOpen}
-            title="Settings & Shortcuts (?)"
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--r)] border border-[var(--edge)] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--sh-sm)] transition-colors hover:bg-[var(--hover)]"
+            onClick={() => {
+              if (pathname !== "/") {
+                setViewMode("orbit");
+                router.push("/");
+                return;
+              }
+              setViewMode(viewMode === "studio" ? "orbit" : "studio");
+            }}
+            className="hidden cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[11px] font-bold tracking-wider shadow-xs transition-all lg:inline-flex"
+            style={
+              viewMode !== "studio" && pathname === "/"
+                ? {
+                    backgroundColor: activeTheme.primary,
+                    borderColor: activeTheme.primary,
+                    color: "#ffffff",
+                  }
+                : {
+                    backgroundColor: activeTheme.tint,
+                    borderColor: activeTheme.soft,
+                    color: activeTheme.primary,
+                  }
+            }
           >
-            <SettingsIcon className="h-4 w-4" />
+            {viewMode !== "studio" && pathname === "/" ? (
+              <>
+                <LayoutGrid className="h-3.5 w-3.5" />
+                <span>BACK TO STUDIO</span>
+              </>
+            ) : (
+              <>
+                <Orbit className="h-3.5 w-3.5" />
+                <span>3D ORBIT</span>
+              </>
+            )}
           </button>
 
-          {settingsOpen && (
-            <div className="glass-floating anim-pop absolute right-0 z-40 mt-1.5 w-52 overflow-hidden rounded-[var(--r)] p-1.5">
-              <div className="px-2 py-1 text-[11px] font-semibold text-[var(--ink-3)]">
-                Preferences
+          {/* Language Selector */}
+          <div className="relative" ref={langRef}>
+            <button
+              type="button"
+              onClick={() => setLangOpen((v) => !v)}
+              aria-expanded={langOpen}
+              aria-haspopup="listbox"
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-slate-200/90 bg-white/90 px-2.5 text-[12px] font-semibold text-slate-800 shadow-xs transition-colors hover:bg-white"
+            >
+              <LanguagesIcon className="h-3.5 w-3.5 text-slate-500" />
+              <span>{lang}</span>
+              <ChevronDownIcon className="h-3 w-3 text-slate-400" />
+            </button>
+
+            {langOpen && (
+              <div
+                role="listbox"
+                aria-label="Language"
+                className="anim-pop absolute right-0 z-50 mt-2 w-36 overflow-hidden rounded-2xl border border-white/95 bg-white/95 p-1 shadow-2xl backdrop-blur-2xl"
+              >
+                {LANGUAGES.map((item) => (
+                  <button
+                    key={item.code}
+                    type="button"
+                    role="option"
+                    aria-selected={lang === item.code}
+                    onClick={() => {
+                      onChangeLang(item.code);
+                      setLangOpen(false);
+                    }}
+                    className={[
+                      "flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-[12px] font-medium transition-colors",
+                      lang === item.code
+                        ? "bg-slate-900 text-white"
+                        : "text-slate-700 hover:bg-slate-100",
+                    ].join(" ")}
+                  >
+                    <span>{item.label}</span>
+                    <span className="text-[11px] opacity-70">{item.code}</span>
+                  </button>
+                ))}
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  onToggleTheme();
-                  setSettingsOpen(false);
-                }}
-                className="flex w-full cursor-pointer items-center justify-between rounded-[var(--r-sm)] px-2.5 py-1.5 text-left text-[12.5px] font-medium text-[var(--ink)] hover:bg-[var(--hover)]"
-              >
-                <span className="flex items-center gap-2">
-                  {theme === "dark" ? <SunIcon className="h-3.5 w-3.5" /> : <MoonIcon className="h-3.5 w-3.5" />}
-                  {theme === "dark" ? "Light theme" : "Dark theme"}
-                </span>
-                <kbd className="rounded border border-[var(--edge)] px-1 text-[10px] text-[var(--ink-3)]">
-                  D
-                </kbd>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSettingsOpen(false);
-                  onOpenShortcuts();
-                }}
-                className="flex w-full cursor-pointer items-center justify-between rounded-[var(--r-sm)] px-2.5 py-1.5 text-left text-[12.5px] font-medium text-[var(--ink)] hover:bg-[var(--hover)]"
-              >
-                <span className="flex items-center gap-2">
-                  <KeyboardIcon className="h-3.5 w-3.5" />
-                  Keyboard shortcuts
-                </span>
-                <kbd className="rounded border border-[var(--edge)] px-1 text-[10px] text-[var(--ink-3)]">
-                  ?
-                </kbd>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSettingsOpen(false);
-                  onOpenSupport();
-                }}
-                className="flex w-full cursor-pointer items-center justify-between rounded-[var(--r-sm)] px-2.5 py-1.5 text-left text-[12.5px] font-medium text-[var(--ink)] hover:bg-[var(--hover)]"
-              >
-                <span>About Tatan &amp; Creator</span>
-              </button>
-              <div className="my-1 border-t border-[var(--line-soft)]" />
-              <button
-                type="button"
-                onClick={() => {
-                  onClearSaved();
-                  setSettingsOpen(false);
-                }}
-                className="flex w-full cursor-pointer items-center rounded-[var(--r-sm)] px-2.5 py-1.5 text-left text-[12.5px] font-medium text-[var(--danger)] hover:bg-[var(--danger-soft)]"
-              >
-                Clear recent & favorites
-              </button>
-            </div>
-          )}
+            )}
+          </div>
+
+          {/* Local Indicator */}
+          <div
+            title="100% browser-local processing. Your files never leave this device."
+            className="hidden h-8 items-center rounded-full border border-emerald-200 bg-emerald-50/90 px-3 shadow-xs xl:inline-flex"
+          >
+            <span className="local-note text-emerald-900">Local</span>
+          </div>
+
+          {/* Settings & About */}
+          <div className="relative" ref={settingsRef}>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen((v) => !v)}
+              aria-label="Settings and About"
+              aria-expanded={settingsOpen}
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-slate-200/90 bg-white/90 text-slate-700 shadow-xs transition-colors hover:bg-white"
+            >
+              <SettingsIcon className="h-4 w-4" />
+            </button>
+
+            {settingsOpen && (
+              <div className="anim-pop absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-white/95 bg-white/95 p-1.5 shadow-2xl backdrop-blur-2xl">
+                <div className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Studio Controls
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    onOpenShortcuts();
+                  }}
+                  className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-[12.5px] font-medium text-slate-800 hover:bg-slate-100"
+                >
+                  <span className="flex items-center gap-2">
+                    <KeyboardIcon className="h-3.5 w-3.5" />
+                    Keyboard shortcuts
+                  </span>
+                  <kbd className="rounded border border-slate-200 px-1 text-[10px] text-slate-500">
+                    ?
+                  </kbd>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    onOpenSupport();
+                  }}
+                  className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-[12.5px] font-medium text-slate-800 hover:bg-slate-100"
+                >
+                  <span>About Tatan &amp; Creator</span>
+                </button>
+                <Link
+                  href="/tools"
+                  onClick={() => setSettingsOpen(false)}
+                  className="flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-[12.5px] font-medium text-slate-800 hover:bg-slate-100"
+                >
+                  <span>All Tools Directory</span>
+                  <ChevronRightIcon className="h-3.5 w-3.5 text-slate-400" />
+                </Link>
+                <div className="my-1 border-t border-slate-200/80" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClearSaved();
+                    setSettingsOpen(false);
+                  }}
+                  className="flex w-full cursor-pointer items-center rounded-xl px-2.5 py-1.5 text-left text-[12.5px] font-medium text-rose-600 hover:bg-rose-50"
+                >
+                  Clear recent &amp; favorites
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </header>

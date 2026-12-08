@@ -1,18 +1,22 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { CategoryDirectory } from "@/components/home/CategoryDirectory";
 import { HeroSection } from "@/components/home/HeroSection";
 import { HomeFooter } from "@/components/home/HomeFooter";
-import { QuickActionsGrid } from "@/components/home/QuickActionsGrid";
-import { TabbedCollections } from "@/components/home/TabbedCollections";
+import { StudioBentoGrid } from "@/components/home/StudioBentoGrid";
 import { UniversalDropzone } from "@/components/home/UniversalDropzone";
-import { TiltCard } from "@/components/ui/TiltCard";
 import { useViewModeStore } from "@/store/useViewModeStore";
 
-const Hero3DCanvas = dynamic(
-  () => import("@/components/home/Hero3DCanvas").then((mod) => mod.Hero3DCanvas),
-  { ssr: false }
+const TatanTunnel = dynamic(
+  () => import("@/components/spatial/TatanTunnel").then((mod) => mod.TatanTunnel),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[calc(100vh-7rem)] w-full items-center justify-center font-mono text-[12px] font-bold tracking-widest text-slate-600">
+        LOADING 3D GLASSMORPHIC TUNNEL...
+      </div>
+    ),
+  },
 );
 
 const SpatialStage = dynamic(
@@ -20,44 +24,32 @@ const SpatialStage = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full min-h-[calc(100vh-var(--header-height))] w-full items-center justify-center bg-[#040202] font-mono text-[12px] tracking-widest text-[#00E5FF]">
-        INITIALIZING SPATIAL STUDIO ENGINE...
+      <div className="flex h-[calc(100vh-7rem)] w-full items-center justify-center font-mono text-[12px] font-bold tracking-widest text-slate-600">
+        INITIALIZING DAYLIGHT SPATIAL ENGINE...
       </div>
     ),
-  }
+  },
 );
 
 export default function Home() {
   const viewMode = useViewModeStore((s) => s.viewMode);
+
+  if (viewMode === "tunnel") {
+    return <TatanTunnel />;
+  }
 
   if (viewMode !== "studio") {
     return <SpatialStage />;
   }
 
   return (
-    <div className="mx-auto max-w-[1160px] space-y-12 px-4 pt-8 pb-28 sm:px-6 lg:px-8">
-      <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <HeroSection />
-        </div>
-        <div className="lg:col-span-5">
-          <Hero3DCanvas />
-        </div>
+    <div className="mx-auto max-w-[1600px] space-y-10 px-4 pt-8 pb-28 sm:px-6">
+      <div className="mx-auto max-w-[1060px] space-y-6">
+        <HeroSection />
+        <UniversalDropzone />
       </div>
 
-      <TiltCard>
-        <UniversalDropzone />
-      </TiltCard>
-
-      <TiltCard>
-        <QuickActionsGrid />
-      </TiltCard>
-
-      <TiltCard>
-        <TabbedCollections />
-      </TiltCard>
-
-      <CategoryDirectory />
+      <StudioBentoGrid />
 
       <HomeFooter />
     </div>

@@ -6,6 +6,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { AdaptiveDpr, OrbitControls, PerformanceMonitor } from "@react-three/drei";
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import { ShieldCheck } from "lucide-react";
+import { getStudioTheme } from "@/lib/studioThemes";
 import { useViewModeStore } from "@/store/useViewModeStore";
 import { OrbitScene } from "./OrbitScene";
 import { PipelineScene } from "./PipelineScene";
@@ -36,67 +37,63 @@ function TelemetrySampler() {
   return null;
 }
 
-function BlueprintGrid() {
+function BlueprintGrid({ primary, secondary }: { primary: string; secondary: string }) {
   return (
     <group position={[0, -3.1, 0]}>
-      <gridHelper args={[24, 24, "#00E5FF", "#1e293b"]} />
+      <gridHelper args={[24, 24, primary, secondary]} />
     </group>
   );
 }
 
 export function SpatialStage() {
   const viewMode = useViewModeStore((s) => s.viewMode);
+  const studioTheme = useViewModeStore((s) => s.studioTheme);
   const selectedTier = useViewModeStore((s) => s.selectedTier);
   const setSelectedTier = useViewModeStore((s) => s.setSelectedTier);
   const telemetry = useViewModeStore((s) => s.telemetry);
   const [dpr, setDpr] = useState<[number, number]>([1, 2]);
 
+  const activeTheme = getStudioTheme(studioTheme);
   const isBlueprint = viewMode === "blueprint";
   const isPipeline = viewMode === "pipeline";
 
   return (
-    <div className="relative h-full min-h-[calc(100vh-var(--header-height))] w-full overflow-hidden bg-[#040202] text-white">
-      {/* Subtle brushed chrome / fiery radial atmosphere */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(circle at 50% 42%, rgba(255,85,0,0.12) 0%, rgba(0,229,255,0.06) 34%, rgba(4,2,2,0.98) 74%)",
-        }}
-      />
-
+    <div
+      className="relative h-[calc(100vh-7rem)] min-h-[580px] w-full overflow-hidden text-slate-900"
+      style={{ background: activeTheme.backdrop }}
+    >
       {/* Top Geist Mono Telemetry Bar */}
       <div className="pointer-events-none absolute inset-x-0 top-4 z-20 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
-        <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/15 bg-[#0b0d12]/80 px-3.5 py-1.5 backdrop-blur-md">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#00E5FF]" />
-          <span className="font-mono text-[11px] font-semibold tracking-wider text-white/90">
+        <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/90 bg-white/85 px-3.5 py-1.5 shadow-sm backdrop-blur-xl">
+          <ShieldCheck className="h-3.5 w-3.5" style={{ color: activeTheme.primary }} />
+          <span className="font-mono text-[11px] font-bold tracking-wider text-slate-800">
             100% LOCAL BROWSER EXECUTION · 0 BYTES UPLOADED
           </span>
         </div>
 
         {isBlueprint && (
-          <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-lg border border-[#00E5FF]/35 bg-[#040a10]/85 px-3.5 py-1.5 font-mono text-[11px] text-[#00E5FF] backdrop-blur-md">
+          <div
+            className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-full border border-white/90 bg-white/85 px-4 py-1.5 font-mono text-[11px] font-bold shadow-sm backdrop-blur-xl"
+            style={{ color: activeTheme.primary }}
+          >
             <span>FPS: {telemetry.fps}</span>
-            <span className="text-white/30">|</span>
+            <span className="text-slate-300">|</span>
             <span>DRAWS: {telemetry.drawCalls}</span>
-            <span className="text-white/30">|</span>
+            <span className="text-slate-300">|</span>
             <span>TRIS: {telemetry.triangles.toLocaleString()}</span>
-            <span className="text-white/30">|</span>
+            <span className="text-slate-300">|</span>
             <span>DPR: {telemetry.dpr}x</span>
           </div>
         )}
       </div>
 
-      {/* 3D R3F Canvas */}
+      {/* 3D R3F Transparent Daylight Canvas */}
       <div className="absolute inset-0">
         <Canvas
           dpr={dpr}
           camera={{ position: [0, 1.6, 10.2], fov: 42 }}
-          gl={{ antialias: true, powerPreference: "high-performance" }}
+          gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
         >
-          <color attach="background" args={["#040202"]} />
-          <fog attach="fog" args={["#040202", 14, 28]} />
-
           <PerformanceMonitor
             onDecline={() => setDpr([1, 1.25])}
             onIncline={() => setDpr([1, 2])}
@@ -104,16 +101,19 @@ export function SpatialStage() {
           <AdaptiveDpr pixelated />
           <TelemetrySampler />
 
-          <ambientLight intensity={0.55} />
-          <pointLight position={[6, 7, 6]} intensity={2.6} color="#00E5FF" />
-          <pointLight position={[-6, -4, 5]} intensity={2.4} color="#FF5500" />
-          <directionalLight position={[0, 8, 4]} intensity={0.9} color="#ffffff" />
+          <ambientLight intensity={1.15} />
+          <directionalLight position={[6, 10, 8]} intensity={1.45} color="#ffffff" />
+          <pointLight position={[6, 6, 6]} intensity={1.8} color={activeTheme.secondary} />
+          <pointLight position={[-6, -3, 5]} intensity={1.6} color={activeTheme.primary} />
 
           {isPipeline ? (
             <PipelineScene wireframe={false} />
           ) : isBlueprint ? (
             <>
-              <BlueprintGrid />
+              <BlueprintGrid
+                primary={activeTheme.gridPrimary}
+                secondary={activeTheme.gridSecondary}
+              />
               <group position={[-2.9, 0, 0]} scale={0.72}>
                 <OrbitScene wireframe />
               </group>
@@ -137,30 +137,30 @@ export function SpatialStage() {
 
           <EffectComposer>
             <Bloom
-              luminanceThreshold={0.75}
+              luminanceThreshold={0.9}
               mipmapBlur
-              intensity={isBlueprint ? 0.95 : 0.7}
+              intensity={isBlueprint ? 0.4 : 0.25}
             />
           </EffectComposer>
         </Canvas>
       </div>
 
-      {/* Mode-specific Interactive Side/Bottom Overlays */}
+      {/* Mode-specific Bright Frosted Glass HUD Overlays */}
       {viewMode === "orbit" && (
         <div className="pointer-events-none absolute bottom-24 left-4 right-4 z-20 mx-auto max-w-4xl">
-          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#090a0f]/80 p-2.5 backdrop-blur-md">
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/95 bg-white/85 p-2.5 shadow-xl backdrop-blur-xl">
             {ORBIT_CATEGORY_NODES.map((node) => (
               <Link
                 key={node.id}
                 href={node.href}
-                className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-[12px] font-semibold text-white/90 transition-colors hover:border-[#FF5500] hover:bg-[#FF5500]/15"
+                className="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-1.5 text-[12px] font-semibold text-slate-800 shadow-2xs transition-all hover:border-[var(--studio-accent)] hover:text-[var(--studio-accent)]"
               >
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: node.accent }}
+                  style={{ backgroundColor: activeTheme.primary }}
                 />
                 <span>{node.label}</span>
-                <span className="font-mono text-[10px] text-white/60">{node.count}</span>
+                <span className="font-mono text-[10px] text-slate-500">{node.count}</span>
               </Link>
             ))}
           </div>
@@ -172,36 +172,38 @@ export function SpatialStage() {
           <div className="pointer-events-auto grid grid-cols-1 gap-2.5 md:grid-cols-3">
             {PIPELINE_TIERS.map((tier) => {
               const active = selectedTier === tier.tier;
+              const accentColor =
+                tier.tier === 2 ? activeTheme.primary : activeTheme.secondary;
               return (
                 <button
                   key={tier.tier}
                   type="button"
                   onClick={() => setSelectedTier(tier.tier)}
                   className={[
-                    "cursor-pointer rounded-xl border p-3.5 text-left transition-all backdrop-blur-md",
+                    "cursor-pointer rounded-2xl border p-3.5 text-left transition-all backdrop-blur-xl",
                     active
-                      ? "border-[#FF5500] bg-[#160a04]/90 shadow-[0_0_24px_rgba(255,85,0,0.28)]"
-                      : "border-white/15 bg-[#090b10]/80 hover:border-[#00E5FF]",
+                      ? "border-[var(--studio-accent)] bg-white/95 shadow-xl"
+                      : "border-white/90 bg-white/80 shadow-md hover:bg-white",
                   ].join(" ")}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className="font-mono text-[10px] font-bold tracking-wider"
-                      style={{ color: tier.accent }}
+                      style={{ color: accentColor }}
                     >
                       {tier.code}
                     </span>
-                    <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[9.5px] text-white/80">
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-slate-700">
                       {tier.metric}
                     </span>
                   </div>
-                  <div className="mt-1 text-[13.5px] font-bold text-white">
+                  <div className="mt-1 text-[13.5px] font-bold text-slate-900">
                     {tier.title}
                   </div>
-                  <div className="text-[11px] font-medium text-white/75">
+                  <div className="text-[11px] font-medium text-slate-600">
                     {tier.subtitle}
                   </div>
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-white/60">
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
                     {tier.detail}
                   </p>
                 </button>
@@ -213,18 +215,24 @@ export function SpatialStage() {
 
       {isBlueprint && (
         <div className="pointer-events-none absolute bottom-24 left-4 right-4 z-20 mx-auto flex max-w-2xl justify-center">
-          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 rounded-xl border border-[#00E5FF]/30 bg-[#040a10]/85 px-4 py-2.5 font-mono text-[11px] text-white/85 backdrop-blur-md">
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 rounded-full border border-white/95 bg-white/85 px-4 py-2 font-mono text-[11px] font-semibold text-slate-700 shadow-lg backdrop-blur-xl">
             <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-[#00E5FF]" />
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: activeTheme.secondary }}
+              />
               SCHEMATIC WIREFRAME
             </span>
-            <span className="text-white/30">·</span>
+            <span className="text-slate-300">·</span>
             <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-[#FF5500]" />
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: activeTheme.primary }}
+              />
               SANDBOX COMPUTE TRACE
             </span>
-            <span className="text-white/30">·</span>
-            <span className="text-white/60">DRAG TO ORBIT · SCROLL TO ZOOM</span>
+            <span className="text-slate-300">·</span>
+            <span className="text-slate-500">DRAG TO ORBIT · SCROLL TO ZOOM</span>
           </div>
         </div>
       )}

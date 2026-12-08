@@ -259,6 +259,13 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     description: "Resize by pixels or percentage locally",
     tag: "Image",
   },
+  {
+    id: "image-cropper",
+    name: "Image Cropper",
+    category: "images",
+    description: "Aspect-ratio crop, straighten and export locally",
+    tag: "Image",
+  },
 
   // PDF
   {
@@ -501,6 +508,18 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     category: "text",
     description: "Count words, characters, sentences and reading time",
   },
+  {
+    id: "case-converter",
+    name: "Case Converter",
+    category: "text",
+    description: "Convert camelCase, snake_case, kebab-case and Title Case",
+  },
+  {
+    id: "text-diff",
+    name: "Text Compare",
+    category: "text",
+    description: "Spot line and character differences between two drafts",
+  },
 
   // Design
   {
@@ -588,6 +607,12 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     name: "File Type Detector",
     category: "files",
     description: "Identify a file by its contents, not its name",
+  },
+  {
+    id: "batch-renamer",
+    name: "Batch File Renamer",
+    category: "files",
+    description: "Preview regex & prefix renames across multiple local files",
   },
 
   // Utilities

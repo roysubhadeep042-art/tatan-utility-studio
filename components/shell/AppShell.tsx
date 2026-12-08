@@ -3,63 +3,59 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ViewModeSwitcher } from "@/components/spatial/ViewModeSwitcher";
-import { getCategoryBySlug, normalizeSlug } from "@/data/toolsRegistry";
+import { normalizeSlug } from "@/data/toolsRegistry";
+import { getStudioTheme, STUDIO_THEMES, type StudioThemeId } from "@/lib/studioThemes";
 import {
   notifyStorageSync,
   useLocalString,
   useLocalStringArray,
 } from "@/lib/useLocalStorage";
-import { STORAGE_KEYS, type CategoryId, type ToolItem } from "./catalog";
+import { useViewModeStore } from "@/store/useViewModeStore";
+import { STORAGE_KEYS, type ToolItem } from "./catalog";
 import { Header } from "./Header";
+import { MegaRibbon } from "./MegaRibbon";
 import { SearchModal, ShortcutsModal, SupportModal, type SearchFilter } from "./Modals";
-import { Sidebar, type ActiveNav } from "./Sidebar";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [storedTheme, setStoredTheme] = useLocalString(STORAGE_KEYS.theme, "light");
-  const theme: "light" | "dark" = storedTheme === "dark" ? "dark" : "light";
 
-  const [storedCollapsed, setStoredCollapsed] = useLocalString(
-    STORAGE_KEYS.sidebarCollapsed,
-    "0",
-  );
-  const collapsed = storedCollapsed === "1";
+  const studioTheme = useViewModeStore((s) => s.studioTheme);
+  const setStudioTheme = useViewModeStore((s) => s.setStudioTheme);
 
   const [lang, setLang] = useLocalString(STORAGE_KEYS.lang, "EN");
   const [recentIds, setRecentIds] = useLocalStringArray(STORAGE_KEYS.recent);
   const [favoriteIds, setFavoriteIds] = useLocalStringArray(STORAGE_KEYS.favorites);
 
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [navOverride, setNavOverride] = useState<ActiveNav | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchFilter, setSearchFilter] = useState<SearchFilter>("all");
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
 
-  const derivedNav: ActiveNav = (() => {
-    if (pathname === "/") return navOverride ?? "home";
-    if (pathname.startsWith("/category/")) {
-      const catSlug = pathname.replace("/category/", "").split("/")[0] ?? "";
-      const matched = getCategoryBySlug(catSlug);
-      if (matched) return matched.id;
-    }
-    return navOverride ?? "home";
-  })();
+  const activeTheme = getStudioTheme(studioTheme);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    const frame = requestAnimationFrame(() => {
+      try {
+        const saved = localStorage.getItem("tatan:studio-theme");
+        const valid = STUDIO_THEMES.find((t) => t.id === saved);
+        if (valid) setStudioTheme(valid.id as StudioThemeId);
+      } catch {
+        // Ignore
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [setStudioTheme]);
 
-  const toggleTheme = useCallback(() => {
-    const next = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    setStoredTheme(next);
-  }, [theme, setStoredTheme]);
-
-  const toggleCollapsed = useCallback(() => {
-    setStoredCollapsed(collapsed ? "0" : "1");
-  }, [collapsed, setStoredCollapsed]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = "light";
+    const root = document.documentElement.style;
+    root.setProperty("--studio-accent", activeTheme.primary);
+    root.setProperty("--studio-accent-2", activeTheme.secondary);
+    root.setProperty("--studio-soft", activeTheme.soft);
+    root.setProperty("--accent", activeTheme.primary);
+    root.setProperty("--focus", activeTheme.primary);
+  }, [activeTheme]);
 
   const handleChangeLang = useCallback(
     (code: string) => {
@@ -69,16 +65,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   const openSearch = useCallback((filter: SearchFilter = "all") => {
-    if (filter === "recent") setNavOverride("recent");
-    else if (filter === "favorites") setNavOverride("favorites");
     setSearchFilter(filter);
     setShortcutsOpen(false);
     setSupportOpen(false);
     setSearchOpen(true);
-  }, []);
-
-  const handleSelectCategory = useCallback((id: CategoryId) => {
-    setNavOverride(id);
   }, []);
 
   const handleSelectTool = useCallback(
@@ -137,7 +127,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, [openSearch]);
 
-  // Global keyboard shortcuts: Ctrl/Cmd+K, ?, [, D
+  // Global keyboard shortcuts: Ctrl/Cmd+K, ?
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -167,18 +157,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         setSearchOpen(false);
         setSupportOpen(false);
         setShortcutsOpen((prev) => !prev);
-      } else if (e.key === "[") {
-        e.preventDefault();
-        toggleCollapsed();
-      } else if (e.key.toLowerCase() === "d" && !searchOpen && !shortcutsOpen && !supportOpen) {
-        e.preventDefault();
-        toggleTheme();
       }
     }
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [searchOpen, shortcutsOpen, supportOpen, toggleCollapsed, toggleTheme]);
+  }, []);
 
   return (
     <>
@@ -189,62 +173,39 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
 
-      <div className="relative flex h-dvh overflow-hidden bg-[var(--paper)] text-[var(--ink)]">
-        <Sidebar
-          collapsed={collapsed}
-          mobileOpen={mobileOpen}
-          activeNav={derivedNav}
-          recentCount={recentIds.length}
-          favoritesCount={favoriteIds.length}
-          onToggleCollapse={toggleCollapsed}
-          onCloseMobile={() => setMobileOpen(false)}
-          onSelectHome={() => setNavOverride("home")}
-          onOpenSearch={openSearch}
-          onOpenSupport={() => {
-            setSearchOpen(false);
-            setShortcutsOpen(false);
-            setSupportOpen(true);
-          }}
+      <div
+        className="relative flex min-h-dvh w-full flex-col text-slate-900"
+        style={{ background: activeTheme.backdrop }}
+      >
+        <Header
+          lang={lang}
+          onChangeLang={handleChangeLang}
+          onSelectTool={handleSelectTool}
+          onOpenSearch={() => openSearch("all")}
           onOpenShortcuts={() => {
             setSearchOpen(false);
             setSupportOpen(false);
             setShortcutsOpen(true);
           }}
-          onSelectCategory={handleSelectCategory}
+          onOpenSupport={() => {
+            setSearchOpen(false);
+            setShortcutsOpen(false);
+            setSupportOpen(true);
+          }}
+          onClearSaved={handleClearSaved}
         />
 
-        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-          <Header
-            theme={theme}
-            lang={lang}
-            activeNav={derivedNav}
-            onToggleTheme={toggleTheme}
-            onChangeLang={handleChangeLang}
-            onOpenMobileSidebar={() => setMobileOpen(true)}
-            onOpenSearch={() => openSearch("all")}
-            onOpenShortcuts={() => {
-              setSearchOpen(false);
-              setSupportOpen(false);
-              setShortcutsOpen(true);
-            }}
-            onOpenSupport={() => {
-              setSearchOpen(false);
-              setShortcutsOpen(false);
-              setSupportOpen(true);
-            }}
-            onClearSaved={handleClearSaved}
-          />
+        <MegaRibbon />
 
-          <main id="main" className="min-h-0 flex-1 overflow-y-auto">
-            {children}
-          </main>
+        <main id="main" className="relative min-h-0 flex-1">
+          {children}
+        </main>
 
-          {pathname === "/" && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-5 z-40 flex justify-center px-4">
-              <ViewModeSwitcher />
-            </div>
-          )}
-        </div>
+        {pathname === "/" && (
+          <div className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4">
+            <ViewModeSwitcher />
+          </div>
+        )}
       </div>
 
       <SearchModal
