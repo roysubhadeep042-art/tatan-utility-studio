@@ -3,6 +3,14 @@
 import Link from "next/link";
 import { DIRECTORY_CATEGORIES } from "@/data/toolsRegistry";
 
+const INFO_LINKS = [
+  { href: "/about", label: "About" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
+  { href: "/contact", label: "Contact" },
+  { href: "/licenses", label: "Licenses" },
+] as const;
+
 export function HomeFooter() {
   return (
     <footer className="border-t border-[var(--line-soft)] pt-8 pb-12">
@@ -36,21 +44,36 @@ export function HomeFooter() {
         </nav>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line-soft)] pt-5 text-[12.5px] text-[var(--ink-3)]">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--line-soft)] pt-5 text-[12.5px] text-[var(--ink-3)]">
         <p>
           Crafted by{" "}
           <span className="font-semibold text-[var(--ink)]">
             Subhadeep Roy (Tatan) · শুভদীপ রায়
           </span>
         </p>
-        <a
-          href="https://subhadeep-in-three-dimensions.vercel.app/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-semibold text-[var(--accent)] transition-opacity hover:opacity-80"
+
+        <nav
+          aria-label="Studio information and legal"
+          className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-medium text-[var(--ink-2)]"
         >
-          3D Portfolio →
-        </a>
+          {INFO_LINKS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="transition-colors hover:text-[var(--accent)]"
+            >
+              {item.label}
+            </Link>
+          ))}
+          <a
+            href="https://subhadeep-in-three-dimensions.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-[var(--accent)] transition-opacity hover:opacity-80"
+          >
+            3D Portfolio →
+          </a>
+        </nav>
       </div>
     </footer>
   );

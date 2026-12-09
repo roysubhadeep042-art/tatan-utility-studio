@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ToolWorkspace } from "@/components/workspace/ToolWorkspace";
+import { ToolSeoContent } from "@/components/workspace/ToolSeoContent";
 import { ALL_TOOL_SLUGS, getToolBySlug } from "@/data/toolsRegistry";
 
 interface PageProps {
@@ -35,14 +36,17 @@ export default async function ToolDetailPage({ params }: PageProps) {
   }
 
   return (
-    <ToolWorkspace
-      tool={{
-        id: tool.id,
-        name: tool.name,
-        category: tool.category,
-        description: tool.description,
-        badge: tool.featured ? "Featured" : tool.tag,
-      }}
-    />
+    <>
+      <ToolWorkspace
+        tool={{
+          id: tool.id,
+          name: tool.name,
+          category: tool.category,
+          description: tool.description,
+          badge: tool.featured ? "Featured" : tool.tag,
+        }}
+      />
+      <ToolSeoContent tool={tool} />
+    </>
   );
 }
