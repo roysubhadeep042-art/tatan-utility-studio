@@ -10,6 +10,7 @@ import {
   useLocalString,
   useLocalStringArray,
 } from "@/lib/useLocalStorage";
+import { UpgradeProModal } from "@/components/ui/UpgradeProModal";
 import { useViewModeStore } from "@/store/useViewModeStore";
 import { STORAGE_KEYS, type ToolItem } from "./catalog";
 import { Header } from "./Header";
@@ -222,6 +223,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
       <SupportModal open={supportOpen} onClose={() => setSupportOpen(false)} />
+
+      <UpgradeProModal />
     </>
   );
 }

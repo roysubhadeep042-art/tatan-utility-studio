@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutGrid, Orbit, Palette, Sparkles } from "lucide-react";
+import { Crown, LayoutGrid, Orbit, Palette, Sparkles } from "lucide-react";
 import { allTools, normalizeSlug } from "@/data/toolsRegistry";
 import { getStudioTheme, STUDIO_THEMES } from "@/lib/studioThemes";
+import { useProStore } from "@/store/useProStore";
 import { useViewModeStore } from "@/store/useViewModeStore";
 import { CATEGORIES, LANGUAGES, TOOLS_CATALOG, type ToolItem } from "./catalog";
 import {
@@ -18,6 +19,8 @@ import {
   SettingsIcon,
   TatanLogo,
 } from "./icons";
+
+const emptySubscribe = () => () => {};
 
 interface HeaderProps {
   lang: string;
@@ -45,6 +48,15 @@ export function Header({
   const studioTheme = useViewModeStore((s) => s.studioTheme);
   const setStudioTheme = useViewModeStore((s) => s.setStudioTheme);
   const activeTheme = getStudioTheme(studioTheme);
+
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+  const isPro = useProStore((s) => s.isPro);
+  const openUpgradeModal = useProStore((s) => s.openUpgradeModal);
+  const showProActive = isHydrated && isPro;
 
   const [spotlightQuery, setSpotlightQuery] = useState("");
   const [spotlightOpen, setSpotlightOpen] = useState(false);
@@ -404,6 +416,43 @@ export function Header({
               </div>
             )}
           </div>
+
+          {/* Subtle Pro Badge */}
+          <button
+            type="button"
+            onClick={() =>
+              openUpgradeModal(
+                showProActive
+                  ? null
+                  : {
+                      kind: "manual",
+                      message: "",
+                    },
+              )
+            }
+            title={
+              showProActive
+                ? "Tatan Pro Active — Manage license"
+                : "Upgrade to Tatan Pro for unlimited batch & large files"
+            }
+            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-[11.5px] font-bold shadow-xs transition-all hover:opacity-90"
+            style={
+              showProActive
+                ? {
+                    backgroundColor: "#ecfdf5",
+                    borderColor: "#a7f3d0",
+                    color: "#047857",
+                  }
+                : {
+                    backgroundColor: activeTheme.tint,
+                    borderColor: activeTheme.soft,
+                    color: activeTheme.primary,
+                  }
+            }
+          >
+            <Crown className="h-3.5 w-3.5" />
+            <span>{showProActive ? "Pro Active" : "Pro"}</span>
+          </button>
 
           {/* Local Indicator */}
           <div

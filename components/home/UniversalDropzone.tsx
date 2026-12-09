@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { CategoryIcon, ChevronRightIcon } from "@/components/shell/icons";
 import {
@@ -9,7 +9,15 @@ import {
   normalizeSlug,
   type DetectionResult,
 } from "@/data/toolsRegistry";
+import {
+  FREE_MAX_FILES_PER_BATCH,
+  FREE_MAX_FILE_SIZE_MB,
+  checkFreeTierFileLimits,
+} from "@/lib/proLimits";
+import { useProStore } from "@/store/useProStore";
 import { recordToolAccess } from "./shellActions";
+
+const emptySubscribe = () => () => {};
 
 export function UniversalDropzone() {
   const router = useRouter();
@@ -18,6 +26,15 @@ export function UniversalDropzone() {
   const [isOver, setIsOver] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [fileDetection, setFileDetection] = useState<DetectionResult | null>(null);
+
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+  const isPro = useProStore((s) => s.isPro);
+  const openUpgradeModal = useProStore((s) => s.openUpgradeModal);
+  const effectiveIsPro = isHydrated && isPro;
 
   const textDetection =
     !fileDetection && inputValue.trim().length > 0
@@ -36,6 +53,11 @@ export function UniversalDropzone() {
 
       const files = Array.from(e.clipboardData?.files ?? []);
       if (files.length > 0) {
+        const violation = checkFreeTierFileLimits(files, useProStore.getState().isPro);
+        if (violation) {
+          useProStore.getState().openUpgradeModal(violation);
+          return;
+        }
         setFileDetection(detectDroppedFiles(files));
         return;
       }
@@ -53,11 +75,19 @@ export function UniversalDropzone() {
 
   function handleFiles(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return;
-    const detection = detectDroppedFiles(Array.from(fileList));
+    const files = Array.from(fileList);
+    const violation = checkFreeTierFileLimits(files, isPro);
+    if (violation) {
+      if (inputRef.current) inputRef.current.value = "";
+      openUpgradeModal(violation);
+      return;
+    }
+
+    const detection = detectDroppedFiles(files);
     setFileDetection(detection);
     if (detection.recommendedTools[0]) {
       const first = detection.recommendedTools[0];
-      recordToolAccess(first, { text: `[Uploaded file: ${fileList[0].name}]` });
+      recordToolAccess(first, { text: `[Uploaded file: ${files[0].name}]` });
       router.push(`/tools/${normalizeSlug(first.id)}`);
     }
   }
@@ -169,7 +199,9 @@ export function UniversalDropzone() {
                 {isOver ? "Release to inspect locally" : "Drop any file into local memory"}
               </div>
               <div className="truncate text-[11.5px] text-slate-500">
-                Images, PDF, CSV, JSON, ZIP, Audio or Video · Client-side only
+                {effectiveIsPro
+                  ? "Images, PDF, CSV, JSON, ZIP · Pro Unlimited Batch & Size"
+                  : `Images, PDF, CSV, JSON, ZIP · Free: up to ${FREE_MAX_FILES_PER_BATCH} files, ${FREE_MAX_FILE_SIZE_MB} MB max`}
               </div>
             </div>
           </div>
@@ -234,6 +266,11 @@ export function UniversalDropzone() {
                 const files = Array.from(e.clipboardData?.files ?? []);
                 if (files.length > 0) {
                   e.preventDefault();
+                  const violation = checkFreeTierFileLimits(files, isPro);
+                  if (violation) {
+                    openUpgradeModal(violation);
+                    return;
+                  }
                   setFileDetection(detectDroppedFiles(files));
                 }
               }}

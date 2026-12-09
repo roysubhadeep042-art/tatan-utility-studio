@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { CATEGORIES, TOOLS_CATALOG, STORAGE_KEYS, type ToolItem } from "@/components/shell/catalog";
 import { CategoryIcon, ChevronRightIcon, StarIcon, ClockIcon } from "@/components/shell/icons";
+import {
+  FREE_MAX_FILES_PER_BATCH,
+  FREE_MAX_FILE_SIZE_MB,
+  checkFreeTierFileLimits,
+} from "@/lib/proLimits";
 import { useLocalStringArray } from "@/lib/useLocalStorage";
+import { useProStore } from "@/store/useProStore";
 import Papa from "papaparse";
 import JSZip from "jszip";
 import { PDFDocument } from "pdf-lib";
+
+const emptySubscribe = () => () => {};
 
 interface ToolWorkspaceProps {
   tool?: ToolItem;
@@ -30,6 +38,15 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
   const [favoriteIds, setFavoriteIds] = useLocalStringArray(STORAGE_KEYS.favorites);
   const [recentIds, setRecentIds] = useLocalStringArray(STORAGE_KEYS.recent);
   const isFavorite = favoriteIds.includes(tool.id);
+
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+  const isPro = useProStore((s) => s.isPro);
+  const openUpgradeModal = useProStore((s) => s.openUpgradeModal);
+  const effectiveIsPro = isHydrated && isPro;
 
   const [isOver, setIsOver] = useState(false);
   const [inputText, setInputText] = useState("");
@@ -94,6 +111,13 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
   function handleFilesSelected(files: FileList | File[]) {
     const fileArr = Array.from(files);
     if (fileArr.length === 0) return;
+
+    const violation = checkFreeTierFileLimits(fileArr, isPro);
+    if (violation) {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      openUpgradeModal(violation);
+      return;
+    }
 
     if (tool.id.includes("photo-editor") || tool.id.includes("image-")) {
       const f = fileArr[0];
@@ -485,6 +509,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
             onChange={(e) => {
               if (e.target.files) {
                 handleFilesSelected(e.target.files);
+                e.target.value = "";
               }
             }}
           />
@@ -538,7 +563,9 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               {isOver ? "Release to load file" : "Drop files here or click to browse"}
             </div>
             <div className="mt-1 text-[12px] text-[var(--ink-3)]">
-              Processed 100% locally in your browser
+              {effectiveIsPro
+                ? "Processed 100% locally · Pro Unlimited Batch & Size"
+                : `Processed 100% locally · Free: max ${FREE_MAX_FILES_PER_BATCH} files, ${FREE_MAX_FILE_SIZE_MB} MB/file`}
             </div>
           </div>
 
