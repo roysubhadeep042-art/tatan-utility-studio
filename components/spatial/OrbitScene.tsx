@@ -10,10 +10,16 @@ import { useViewModeStore } from "@/store/useViewModeStore";
 import { ORBIT_CATEGORY_NODES } from "./spatialData";
 
 interface OrbitSceneProps {
+  active?: boolean;
   wireframe?: boolean;
+  showLabels?: boolean;
 }
 
-export function OrbitScene({ wireframe = false }: OrbitSceneProps) {
+export function OrbitScene({
+  active = true,
+  wireframe = false,
+  showLabels = true,
+}: OrbitSceneProps) {
   const router = useRouter();
   const ringRef = useRef<THREE.Group>(null);
   const coreRef = useRef<THREE.Group>(null);
@@ -25,6 +31,7 @@ export function OrbitScene({ wireframe = false }: OrbitSceneProps) {
   const radius = 4.15;
 
   useFrame((_, delta) => {
+    if (!active) return;
     if (ringRef.current && hoveredCategoryId === null) {
       ringRef.current.rotation.y += delta * 0.24;
     }
@@ -35,9 +42,9 @@ export function OrbitScene({ wireframe = false }: OrbitSceneProps) {
   });
 
   return (
-    <group>
+    <group visible={active}>
       {/* Central Glowing Privacy Shield Core */}
-      <Float speed={1.8} rotationIntensity={0.25} floatIntensity={0.35}>
+      <Float speed={active ? 1.8 : 0} rotationIntensity={0.25} floatIntensity={0.35}>
         <group ref={coreRef}>
           <mesh>
             <icosahedronGeometry args={[1.05, 1]} />
@@ -71,8 +78,16 @@ export function OrbitScene({ wireframe = false }: OrbitSceneProps) {
             />
           </mesh>
 
-          {!wireframe && (
-            <Html position={[0, -1.65, 0]} center distanceFactor={10}>
+          {showLabels && (
+            <Html
+              position={[0, -1.65, 0]}
+              center
+              distanceFactor={10}
+              style={{
+                display: active ? "block" : "none",
+                pointerEvents: "none",
+              }}
+            >
               <div
                 className="pointer-events-none select-none whitespace-nowrap rounded-full border border-white/95 bg-white/90 px-3 py-1 font-mono text-[10px] font-bold tracking-widest shadow-md backdrop-blur-md"
                 style={{ color: activeTheme.primary }}
@@ -127,6 +142,7 @@ export function OrbitScene({ wireframe = false }: OrbitSceneProps) {
                 <mesh
                   scale={isHovered ? 1.28 : isDimmed ? 0.86 : 1}
                   onPointerOver={(e) => {
+                    if (!active) return;
                     e.stopPropagation();
                     document.body.style.cursor = "pointer";
                     setHoveredCategoryId(node.id);
@@ -136,6 +152,7 @@ export function OrbitScene({ wireframe = false }: OrbitSceneProps) {
                     setHoveredCategoryId(null);
                   }}
                   onClick={(e) => {
+                    if (!active) return;
                     e.stopPropagation();
                     document.body.style.cursor = "auto";
                     router.push(node.href);
@@ -168,44 +185,54 @@ export function OrbitScene({ wireframe = false }: OrbitSceneProps) {
                 </mesh>
 
                 {/* Interactive Daylight Glass Label */}
-                <Html position={[0, 0.98, 0]} center distanceFactor={10}>
-                  <button
-                    type="button"
-                    onMouseEnter={() => setHoveredCategoryId(node.id)}
-                    onMouseLeave={() => setHoveredCategoryId(null)}
-                    onClick={() => router.push(node.href)}
-                    className={[
-                      "cursor-pointer whitespace-nowrap rounded-xl border px-3 py-1.5 text-left transition-all duration-200 backdrop-blur-xl",
-                      isHovered
-                        ? "scale-110 border-[var(--studio-accent)] bg-white/95 shadow-xl"
-                        : isDimmed
-                          ? "scale-95 border-white/60 bg-white/55 opacity-45 blur-[1.5px]"
-                          : "border-white/90 bg-white/85 shadow-md hover:border-[var(--studio-accent)]",
-                    ].join(" ")}
+                {showLabels && (
+                  <Html
+                    position={[0, 0.98, 0]}
+                    center
+                    distanceFactor={10}
+                    style={{
+                      display: active ? "block" : "none",
+                      pointerEvents: active ? "auto" : "none",
+                    }}
                   >
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: isHovered ? activeTheme.primary : activeTheme.secondary }}
-                      />
-                      <span className="text-[12px] font-bold tracking-tight text-slate-900">
-                        {node.label}
-                      </span>
-                      <span
-                        className="rounded px-1.5 py-0.5 font-mono text-[10px] font-bold"
-                        style={{
-                          backgroundColor: activeTheme.tint,
-                          color: activeTheme.primary,
-                        }}
-                      >
-                        {node.count}
-                      </span>
-                    </div>
-                    <div className="mt-0.5 text-[10px] text-slate-500">
-                      {node.subtitle}
-                    </div>
-                  </button>
-                </Html>
+                    <button
+                      type="button"
+                      onMouseEnter={() => setHoveredCategoryId(node.id)}
+                      onMouseLeave={() => setHoveredCategoryId(null)}
+                      onClick={() => router.push(node.href)}
+                      className={[
+                        "cursor-pointer whitespace-nowrap rounded-xl border px-3 py-1.5 text-left transition-all duration-200 backdrop-blur-xl",
+                        isHovered
+                          ? "scale-110 border-[var(--studio-accent)] bg-white/95 shadow-xl"
+                          : isDimmed
+                            ? "scale-95 border-white/60 bg-white/55 opacity-45 blur-[1.5px]"
+                            : "border-white/90 bg-white/85 shadow-md hover:border-[var(--studio-accent)]",
+                      ].join(" ")}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ backgroundColor: isHovered ? activeTheme.primary : activeTheme.secondary }}
+                        />
+                        <span className="text-[12px] font-bold tracking-tight text-slate-900">
+                          {node.label}
+                        </span>
+                        <span
+                          className="rounded px-1.5 py-0.5 font-mono text-[10px] font-bold"
+                          style={{
+                            backgroundColor: activeTheme.tint,
+                            color: activeTheme.primary,
+                          }}
+                        >
+                          {node.count}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 text-[10px] text-slate-500">
+                        {node.subtitle}
+                      </div>
+                    </button>
+                  </Html>
+                )}
               </group>
             );
           })}

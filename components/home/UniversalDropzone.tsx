@@ -165,11 +165,11 @@ export function UniversalDropzone() {
             </span>
 
             <div className="min-w-0">
-              <div className="text-[13.5px] font-bold text-[var(--ink)]">
-                {isOver ? "Release to detect file" : "Drop files or click to browse"}
+              <div className="text-[13.5px] font-bold text-slate-900">
+                {isOver ? "Release to inspect locally" : "Drop any file into local memory"}
               </div>
-              <div className="truncate text-[11.5px] text-[var(--ink-3)]">
-                Images, PDF, CSV, JSON, ZIP, Audio or Video
+              <div className="truncate text-[11.5px] text-slate-500">
+                Images, PDF, CSV, JSON, ZIP, Audio or Video · Client-side only
               </div>
             </div>
           </div>
@@ -186,7 +186,7 @@ export function UniversalDropzone() {
               htmlFor="quick-launch-input"
               className="text-[11.5px] font-semibold text-[var(--ink-3)]"
             >
-              Instant paste · Auto-detects JSON, Base64, JWT, CSV, URLs or images
+              Command &amp; Payload Router · Auto-detects JSON, Base64, JWT, CSV, URLs &amp; images
             </label>
             <div className="flex items-center gap-2">
               {activeDetection ? (

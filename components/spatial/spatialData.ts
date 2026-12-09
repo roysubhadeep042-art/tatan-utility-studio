@@ -1,3 +1,5 @@
+import { getCategoryToolCount } from "@/data/toolsRegistry";
+
 export interface OrbitCategoryNode {
   id: string;
   label: string;
@@ -23,7 +25,7 @@ export const ORBIT_CATEGORY_NODES: OrbitCategoryNode[] = [
     id: "pdf-docs",
     label: "PDF & Docs",
     subtitle: "Merge, split, sign & redact",
-    count: 62,
+    count: getCategoryToolCount("pdf"),
     href: "/category/pdf",
     accent: "#FF5500",
   },
@@ -31,7 +33,7 @@ export const ORBIT_CATEGORY_NODES: OrbitCategoryNode[] = [
     id: "image-media",
     label: "Image & Media",
     subtitle: "Edit, compress, trim & frames",
-    count: 140,
+    count: getCategoryToolCount("images") + getCategoryToolCount("media"),
     href: "/category/images",
     accent: "#00E5FF",
   },
@@ -39,7 +41,7 @@ export const ORBIT_CATEGORY_NODES: OrbitCategoryNode[] = [
     id: "code-json",
     label: "Code & JSON",
     subtitle: "Regex, AST, diff & encoders",
-    count: 134,
+    count: getCategoryToolCount("developer"),
     href: "/category/developer",
     accent: "#818CF8",
   },
@@ -47,7 +49,7 @@ export const ORBIT_CATEGORY_NODES: OrbitCategoryNode[] = [
     id: "converters",
     label: "Converters",
     subtitle: "Units, CSV, formats & archives",
-    count: 91,
+    count: getCategoryToolCount("utilities") + getCategoryToolCount("files"),
     href: "/category/utilities",
     accent: "#F59E0B",
   },
@@ -55,7 +57,7 @@ export const ORBIT_CATEGORY_NODES: OrbitCategoryNode[] = [
     id: "security-hash",
     label: "Security & Hash",
     subtitle: "SHA-256, JWT, EXIF & keys",
-    count: 36,
+    count: getCategoryToolCount("security"),
     href: "/category/security",
     accent: "#10B981",
   },
@@ -63,7 +65,7 @@ export const ORBIT_CATEGORY_NODES: OrbitCategoryNode[] = [
     id: "ai-helpers",
     label: "AI Helpers",
     subtitle: "Markdown, LaTeX & text studio",
-    count: 69,
+    count: getCategoryToolCount("text"),
     href: "/category/text",
     accent: "#E879F9",
   },

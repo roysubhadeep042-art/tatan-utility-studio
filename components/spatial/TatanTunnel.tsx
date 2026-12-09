@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef } from "react";
 import { CategoryIcon, ChevronRightIcon } from "@/components/shell/icons";
 import {
+  allTools,
+  getCategoryToolCount,
   getToolById,
   normalizeSlug,
   type CategoryId,
@@ -30,7 +32,7 @@ const TUNNEL_STATIONS: TunnelStation[] = [
     heading: "Instant Local Studio",
     subtitle:
       "Zero-upload client workspace. Launch flagship tools or jump straight into the full directory.",
-    badge: "548 Tools · Browser-Local",
+    badge: `${allTools.length} Tools · Zero-Upload`,
     primaryHref: "/tools",
     primaryCta: "Open All Tools Directory",
     category: "utilities",
@@ -48,7 +50,7 @@ const TUNNEL_STATIONS: TunnelStation[] = [
     heading: "Visual & Design Lab",
     subtitle:
       "Edit photos, frame screenshots, compress assets, pick OKLCH colors, and craft CSS gradients.",
-    badge: "144 Visual Tools",
+    badge: `${getCategoryToolCount("images") + getCategoryToolCount("design")} Visual Tools`,
     primaryHref: "/category/images",
     primaryCta: "Open Images Studio",
     category: "images",
@@ -66,7 +68,7 @@ const TUNNEL_STATIONS: TunnelStation[] = [
     heading: "Private PDF Engine",
     subtitle:
       "Merge, split, sign, redact, watermark, and compress PDF documents completely offline.",
-    badge: "62 Document Tools",
+    badge: `${getCategoryToolCount("pdf")} Document Tools`,
     primaryHref: "/category/pdf",
     primaryCta: "Open PDF Studio",
     category: "pdf",
@@ -84,7 +86,7 @@ const TUNNEL_STATIONS: TunnelStation[] = [
     heading: "Code, JSON & Tabular Data",
     subtitle:
       "Test regex live, decode JWTs, inspect diffs, clean CSV tables, and format SQL or JSON.",
-    badge: "172 Dev & Data Tools",
+    badge: `${getCategoryToolCount("developer") + getCategoryToolCount("data")} Dev & Data Tools`,
     primaryHref: "/category/developer",
     primaryCta: "Open Developer Studio",
     category: "developer",
@@ -102,7 +104,7 @@ const TUNNEL_STATIONS: TunnelStation[] = [
     heading: "Writing, Career & Archives",
     subtitle:
       "Compile LaTeX, preview Markdown, build clean resumes, and inspect or package ZIP archives.",
-    badge: "87 Text & File Tools",
+    badge: `${getCategoryToolCount("text") + getCategoryToolCount("career") + getCategoryToolCount("files")} Text & File Tools`,
     primaryHref: "/category/files",
     primaryCta: "Open Files Studio",
     category: "files",

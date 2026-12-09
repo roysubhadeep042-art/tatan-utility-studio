@@ -69,17 +69,16 @@ export interface ShowcaseSection {
   secondaryIds: string[];
 }
 
-export const TOTAL_TOOLS_COUNT = 548;
+type BaseCategoryMeta = Omit<CategoryMeta, "count">;
 
-export const CATEGORIES: CategoryMeta[] = [
+const BASE_CATEGORIES: BaseCategoryMeta[] = [
   {
     id: "images",
     dataCat: "images",
     number: "01",
     label: "Images",
-    heading: "Image tools",
-    count: 99,
-    description: "Edit, convert, optimize and transform images locally.",
+    heading: "Image Lab",
+    description: "Crop, resize, frame, convert, and optimize visual assets locally in memory.",
     inDirectory: true,
   },
   {
@@ -87,9 +86,8 @@ export const CATEGORIES: CategoryMeta[] = [
     dataCat: "pdf",
     number: "02",
     label: "PDF",
-    heading: "PDF tools",
-    count: 62,
-    description: "Work with PDFs privately. Merge, split, organize, sign and convert.",
+    heading: "PDF Studio",
+    description: "Merge, split, sign, redact, and compress PDF documents with zero server uploads.",
     inDirectory: true,
   },
   {
@@ -97,9 +95,8 @@ export const CATEGORIES: CategoryMeta[] = [
     dataCat: "data",
     number: "03",
     label: "Data",
-    heading: "Data tools",
-    count: 38,
-    description: "Explore, clean, chart and convert CSV and JSON.",
+    heading: "Data Workbench",
+    description: "Profile, clean, chart, and transform CSV and JSON datasets inside your browser.",
     inDirectory: true,
   },
   {
@@ -107,9 +104,8 @@ export const CATEGORIES: CategoryMeta[] = [
     dataCat: "developer",
     number: "04",
     label: "Developer",
-    heading: "Developer tools",
-    count: 134,
-    description: "Formatters, encoders, decoders, generators and references.",
+    heading: "Developer Suite",
+    description: "Formatters, encoders, regex testers, diff viewers, and token inspectors.",
     inDirectory: true,
   },
   {
@@ -117,9 +113,8 @@ export const CATEGORIES: CategoryMeta[] = [
     dataCat: "text",
     number: "05",
     label: "Text",
-    heading: "Text tools",
-    count: 69,
-    description: "Write, clean, count and transform text.",
+    heading: "Text & Docs",
+    description: "Author Markdown, compile LaTeX, compare drafts, and clean structured text.",
     inDirectory: true,
   },
   {
@@ -127,9 +122,8 @@ export const CATEGORIES: CategoryMeta[] = [
     dataCat: "design",
     number: "06",
     label: "Design",
-    heading: "Design tools",
-    count: 45,
-    description: "Color, gradients, CSS, SVG and typography.",
+    heading: "Design Tokens",
+    description: "Convert OKLCH colors, build CSS gradients, test WCAG contrast, and pair type.",
     inDirectory: true,
   },
   {
@@ -137,9 +131,8 @@ export const CATEGORIES: CategoryMeta[] = [
     dataCat: "images",
     number: "13",
     label: "Career",
-    heading: "Career tools",
-    count: 1,
-    description: "Resume and career utilities.",
+    heading: "Career Builder",
+    description: "Draft ATS-clean resumes locally with instant browser PDF export.",
     inDirectory: false,
   },
   {
@@ -147,9 +140,8 @@ export const CATEGORIES: CategoryMeta[] = [
     dataCat: "files",
     number: "07",
     label: "Files",
-    heading: "File tools",
-    count: 17,
-    description: "Inspect, archive, rename, compare and analyze files.",
+    heading: "File & Archive",
+    description: "Inspect binary signatures, batch-process assets, and create or extract ZIPs.",
     inDirectory: true,
   },
   {
@@ -157,9 +149,8 @@ export const CATEGORIES: CategoryMeta[] = [
     dataCat: "utilities",
     number: "08",
     label: "Utilities",
-    heading: "Utilities",
-    count: 91,
-    description: "Unit converters and everyday calculators.",
+    heading: "Core Utilities",
+    description: "Precision unit converters, calculators, and instant QR generators.",
     inDirectory: true,
   },
   {
@@ -167,9 +158,8 @@ export const CATEGORIES: CategoryMeta[] = [
     dataCat: "business",
     number: "09",
     label: "Business",
-    heading: "Business tools",
-    count: 32,
-    description: "Invoices, receipts, quotes and the numbers behind a business.",
+    heading: "Business Ledger",
+    description: "Generate printable invoices, receipts, packing slips, and margin models.",
     inDirectory: true,
   },
   {
@@ -177,9 +167,8 @@ export const CATEGORIES: CategoryMeta[] = [
     dataCat: "social",
     number: "10",
     label: "Social",
-    heading: "Social media tools",
-    count: 33,
-    description: "Post images, captions, hashtags and character limits for every platform.",
+    heading: "Social Studio",
+    description: "Frame multi-aspect post visuals and track platform character limits live.",
     inDirectory: true,
   },
   {
@@ -187,9 +176,8 @@ export const CATEGORIES: CategoryMeta[] = [
     dataCat: "security",
     number: "12",
     label: "Security",
-    heading: "Security & privacy",
-    count: 36,
-    description: "Passwords, secret keys, hashes and EXIF privacy tools.",
+    heading: "Security & Privacy",
+    description: "Generate Web Crypto keys and passwords, inspect JWTs, and scrub EXIF data.",
     inDirectory: true,
   },
   {
@@ -197,27 +185,11 @@ export const CATEGORIES: CategoryMeta[] = [
     dataCat: "media",
     number: "11",
     label: "Media",
-    heading: "Media tools",
-    count: 41,
-    description: "Inspect and trim audio, extract video frames, make GIFs.",
+    heading: "Audio & Video",
+    description: "Inspect waveforms, trim audio clips to WAV, and extract video frames locally.",
     inDirectory: true,
   },
 ];
-
-export const DIRECTORY_CATEGORIES: CategoryMeta[] = [
-  "images",
-  "pdf",
-  "data",
-  "developer",
-  "text",
-  "design",
-  "files",
-  "utilities",
-  "business",
-  "social",
-  "security",
-  "media",
-].map((id) => CATEGORIES.find((c) => c.id === id)!);
 
 export const TOOLS_REGISTRY: ToolDefinition[] = [
   // Images
@@ -787,6 +759,34 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     featured: true,
   },
 ];
+
+export const allTools: ToolDefinition[] = TOOLS_REGISTRY;
+
+export const TOTAL_TOOLS_COUNT = allTools.length;
+
+export function getCategoryToolCount(categoryId: CategoryId): number {
+  return allTools.filter((t) => t.category === categoryId).length;
+}
+
+export const CATEGORIES: CategoryMeta[] = BASE_CATEGORIES.map((cat) => ({
+  ...cat,
+  count: getCategoryToolCount(cat.id),
+}));
+
+export const DIRECTORY_CATEGORIES: CategoryMeta[] = [
+  "images",
+  "pdf",
+  "data",
+  "developer",
+  "text",
+  "design",
+  "files",
+  "utilities",
+  "business",
+  "social",
+  "security",
+  "media",
+].map((id) => CATEGORIES.find((c) => c.id === id)!);
 
 export const QUICK_ACTION_IDS: string[] = [
   "photo-editor",

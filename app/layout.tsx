@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist_Mono, Inter } from "next/font/google";
 import { AppShell } from "@/components/shell/AppShell";
 import { PwaRegistrar } from "@/components/shell/PwaRegistrar";
+import { allTools } from "@/data/toolsRegistry";
 import "./globals.css";
 
 const inter = Inter({
@@ -17,15 +18,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tatan: 540+ Free Online Tools, No Sign-Up",
-  description:
-    "546 free tools to edit photos, compress images, merge and sign PDFs, clean up data, format code and convert files. All processed directly inside your browser.",
+  title: `Tatan Utility Studio — ${allTools.length} Zero-Upload Browser Tools`,
+  description: `${allTools.length} client-side tools for images, PDFs, tabular data, code, and documents — crafted by Subhadeep Roy (Tatan) to execute 100% locally in memory.`,
   authors: [{ name: "Subhadeep Roy (Tatan)", url: "https://subhadeep-in-three-dimensions.vercel.app/" }],
   creator: "Subhadeep Roy (Tatan)",
   publisher: "Subhadeep Roy (Tatan)",
   openGraph: {
-    title: "Tatan: 540+ Free Online Tools, No Sign-Up",
-    description: "546 free tools crafted by Subhadeep Roy (Tatan). All processed directly inside your browser.",
+    title: `Tatan Utility Studio — ${allTools.length} Zero-Upload Browser Tools`,
+    description: `${allTools.length} local browser utilities crafted by Subhadeep Roy (Tatan). Zero sign-up, zero uploads.`,
     url: "https://subhadeep-in-three-dimensions.vercel.app/",
     siteName: "Tatan Utility Studio",
     type: "website",

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  getCategoryById,
   getCategoryBySlug,
   normalizeSlug,
   TOOLS_REGISTRY,
@@ -13,16 +14,18 @@ import { getStudioTheme } from "@/lib/studioThemes";
 import { useViewModeStore } from "@/store/useViewModeStore";
 import { CategoryIcon, ChevronRightIcon, SearchIcon } from "./icons";
 
-const RIBBON_CATEGORIES: { id: CategoryId; label: string; count: number }[] = [
-  { id: "images", label: "Images", count: 99 },
-  { id: "pdf", label: "PDF", count: 62 },
-  { id: "data", label: "Data", count: 38 },
-  { id: "developer", label: "Developer", count: 134 },
-  { id: "text", label: "Text", count: 69 },
-  { id: "design", label: "Design", count: 45 },
-  { id: "career", label: "Career", count: 1 },
-  { id: "files", label: "Files", count: 17 },
+const RIBBON_CATEGORY_IDS: CategoryId[] = [
+  "images",
+  "pdf",
+  "data",
+  "developer",
+  "text",
+  "design",
+  "career",
+  "files",
 ];
+
+const RIBBON_CATEGORIES = RIBBON_CATEGORY_IDS.map((id) => getCategoryById(id));
 
 export function MegaRibbon() {
   const router = useRouter();

@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { CategoryIcon, ChevronRightIcon } from "@/components/shell/icons";
+import { allTools } from "@/data/toolsRegistry";
 import { getStudioTheme } from "@/lib/studioThemes";
 import { useViewModeStore } from "@/store/useViewModeStore";
-import { TOTAL_TOOLS_COUNT } from "@/data/toolsRegistry";
 
 export function HeroSection() {
   const studioTheme = useViewModeStore((s) => s.studioTheme);
@@ -18,7 +18,7 @@ export function HeroSection() {
           style={{ backgroundColor: activeTheme.secondary }}
           aria-hidden="true"
         />
-        <span>Tatan · runs in your browser</span>
+        <span>Tatan Utility Studio · Client-Side Engine</span>
         <span className="text-slate-300">|</span>
         <span className="font-mono text-[11px] font-bold tracking-wider text-slate-600">
           100% LOCAL BROWSER EXECUTION · 0 BYTES UPLOADED
@@ -30,10 +30,10 @@ export function HeroSection() {
         <span className="mark">files, code &amp; media.</span>
       </h1>
 
-      <p className="mx-auto mt-3.5 max-w-[62ch] text-[15px] leading-[1.55] text-slate-600">
-        {TOTAL_TOOLS_COUNT} instant, zero-upload tools powered entirely inside your browser —{" "}
+      <p className="mx-auto mt-3.5 max-w-[64ch] text-[15px] leading-[1.55] text-slate-600">
+        {allTools.length} browser-native utilities engineered for instant memory-only execution —{" "}
         <strong className="font-semibold text-slate-900">
-          zero server round-trips, zero sign-up, and nothing ever leaves this device.
+          zero server round-trips, zero sign-ups, and zero bytes leaving your device.
         </strong>
       </p>
 
@@ -45,7 +45,7 @@ export function HeroSection() {
             background: `linear-gradient(135deg, ${activeTheme.primary}, ${activeTheme.secondary})`,
           }}
         >
-          <span>All Tools Directory</span>
+          <span>Browse All {allTools.length} Tools</span>
           <ChevronRightIcon className="h-4 w-4" />
         </Link>
 

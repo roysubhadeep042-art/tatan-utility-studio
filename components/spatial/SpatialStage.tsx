@@ -12,13 +12,14 @@ import { OrbitScene } from "./OrbitScene";
 import { PipelineScene } from "./PipelineScene";
 import { ORBIT_CATEGORY_NODES, PIPELINE_TIERS } from "./spatialData";
 
-function TelemetrySampler() {
+function TelemetrySampler({ active }: { active: boolean }) {
   const { gl, viewport } = useThree();
   const setTelemetry = useViewModeStore((s) => s.setTelemetry);
   const framesRef = useRef(0);
   const elapsedRef = useRef(0);
 
   useFrame((_, delta) => {
+    if (!active) return;
     framesRef.current += 1;
     elapsedRef.current += delta;
     if (elapsedRef.current >= 0.45) {
@@ -37,9 +38,17 @@ function TelemetrySampler() {
   return null;
 }
 
-function BlueprintGrid({ primary, secondary }: { primary: string; secondary: string }) {
+function BlueprintGrid({
+  active,
+  primary,
+  secondary,
+}: {
+  active: boolean;
+  primary: string;
+  secondary: string;
+}) {
   return (
-    <group position={[0, -3.1, 0]}>
+    <group position={[0, -3.1, 0]} visible={active}>
       <gridHelper args={[24, 24, primary, secondary]} />
     </group>
   );
@@ -54,42 +63,52 @@ export function SpatialStage() {
   const [dpr, setDpr] = useState<[number, number]>([1, 2]);
 
   const activeTheme = getStudioTheme(studioTheme);
-  const isBlueprint = viewMode === "blueprint";
+  const isOrbit = viewMode === "orbit";
   const isPipeline = viewMode === "pipeline";
+  const isBlueprint = viewMode === "blueprint";
+  const is3DMode = isOrbit || isPipeline || isBlueprint;
 
   return (
     <div
-      className="relative h-[calc(100vh-7rem)] min-h-[580px] w-full overflow-hidden text-slate-900"
+      aria-hidden={!is3DMode}
+      className={
+        is3DMode
+          ? "relative h-[calc(100vh-7rem)] min-h-[580px] w-full overflow-hidden text-slate-900 opacity-100 visible"
+          : "pointer-events-none fixed inset-0 -z-10 overflow-hidden opacity-0 invisible"
+      }
       style={{ background: activeTheme.backdrop }}
     >
       {/* Top Geist Mono Telemetry Bar */}
-      <div className="pointer-events-none absolute inset-x-0 top-4 z-20 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
-        <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/90 bg-white/85 px-3.5 py-1.5 shadow-sm backdrop-blur-xl">
-          <ShieldCheck className="h-3.5 w-3.5" style={{ color: activeTheme.primary }} />
-          <span className="font-mono text-[11px] font-bold tracking-wider text-slate-800">
-            100% LOCAL BROWSER EXECUTION · 0 BYTES UPLOADED
-          </span>
-        </div>
-
-        {isBlueprint && (
-          <div
-            className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-full border border-white/90 bg-white/85 px-4 py-1.5 font-mono text-[11px] font-bold shadow-sm backdrop-blur-xl"
-            style={{ color: activeTheme.primary }}
-          >
-            <span>FPS: {telemetry.fps}</span>
-            <span className="text-slate-300">|</span>
-            <span>DRAWS: {telemetry.drawCalls}</span>
-            <span className="text-slate-300">|</span>
-            <span>TRIS: {telemetry.triangles.toLocaleString()}</span>
-            <span className="text-slate-300">|</span>
-            <span>DPR: {telemetry.dpr}x</span>
+      {is3DMode && (
+        <div className="pointer-events-none absolute inset-x-0 top-4 z-20 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/90 bg-white/85 px-3.5 py-1.5 shadow-sm backdrop-blur-xl">
+            <ShieldCheck className="h-3.5 w-3.5" style={{ color: activeTheme.primary }} />
+            <span className="font-mono text-[11px] font-bold tracking-wider text-slate-800">
+              100% LOCAL BROWSER EXECUTION · 0 BYTES UPLOADED
+            </span>
           </div>
-        )}
-      </div>
 
-      {/* 3D R3F Transparent Daylight Canvas */}
+          {isBlueprint && (
+            <div
+              className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-full border border-white/90 bg-white/85 px-4 py-1.5 font-mono text-[11px] font-bold shadow-sm backdrop-blur-xl"
+              style={{ color: activeTheme.primary }}
+            >
+              <span>FPS: {telemetry.fps}</span>
+              <span className="text-slate-300">|</span>
+              <span>DRAWS: {telemetry.drawCalls}</span>
+              <span className="text-slate-300">|</span>
+              <span>TRIS: {telemetry.triangles.toLocaleString()}</span>
+              <span className="text-slate-300">|</span>
+              <span>DPR: {telemetry.dpr}x</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Persistent 3D R3F Transparent Daylight Canvas (never unmounted on mode switches) */}
       <div className="absolute inset-0">
         <Canvas
+          frameloop={is3DMode ? "always" : "never"}
           dpr={dpr}
           camera={{ position: [0, 1.6, 10.2], fov: 42 }}
           gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
@@ -99,33 +118,33 @@ export function SpatialStage() {
             onIncline={() => setDpr([1, 2])}
           />
           <AdaptiveDpr pixelated />
-          <TelemetrySampler />
+          <TelemetrySampler active={is3DMode} />
 
           <ambientLight intensity={1.15} />
           <directionalLight position={[6, 10, 8]} intensity={1.45} color="#ffffff" />
           <pointLight position={[6, 6, 6]} intensity={1.8} color={activeTheme.secondary} />
           <pointLight position={[-6, -3, 5]} intensity={1.6} color={activeTheme.primary} />
 
-          {isPipeline ? (
-            <PipelineScene wireframe={false} />
-          ) : isBlueprint ? (
-            <>
-              <BlueprintGrid
-                primary={activeTheme.gridPrimary}
-                secondary={activeTheme.gridSecondary}
-              />
-              <group position={[-2.9, 0, 0]} scale={0.72}>
-                <OrbitScene wireframe />
-              </group>
-              <group position={[3.2, 0, 0]} scale={0.72}>
-                <PipelineScene wireframe />
-              </group>
-            </>
-          ) : (
-            <OrbitScene wireframe={false} />
-          )}
+          {/* Keep all 3 scene graphs persistently mounted inside Canvas and toggle visibility */}
+          <OrbitScene active={isOrbit} wireframe={false} showLabels />
+          <PipelineScene active={isPipeline} wireframe={false} showLabels />
+
+          <group visible={isBlueprint}>
+            <BlueprintGrid
+              active={isBlueprint}
+              primary={activeTheme.gridPrimary}
+              secondary={activeTheme.gridSecondary}
+            />
+            <group position={[-2.9, 0, 0]} scale={0.72}>
+              <OrbitScene active={isBlueprint} wireframe showLabels={false} />
+            </group>
+            <group position={[3.2, 0, 0]} scale={0.72}>
+              <PipelineScene active={isBlueprint} wireframe showLabels={false} />
+            </group>
+          </group>
 
           <OrbitControls
+            enabled={is3DMode}
             enablePan={false}
             enableDamping
             dampingFactor={0.06}
@@ -146,7 +165,7 @@ export function SpatialStage() {
       </div>
 
       {/* Mode-specific Bright Frosted Glass HUD Overlays */}
-      {viewMode === "orbit" && (
+      {isOrbit && (
         <div className="pointer-events-none absolute bottom-24 left-4 right-4 z-20 mx-auto max-w-4xl">
           <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/95 bg-white/85 p-2.5 shadow-xl backdrop-blur-xl">
             {ORBIT_CATEGORY_NODES.map((node) => (

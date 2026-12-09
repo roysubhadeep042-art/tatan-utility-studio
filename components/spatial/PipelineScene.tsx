@@ -9,10 +9,16 @@ import { useViewModeStore } from "@/store/useViewModeStore";
 import { PIPELINE_TIERS } from "./spatialData";
 
 interface PipelineSceneProps {
+  active?: boolean;
   wireframe?: boolean;
+  showLabels?: boolean;
 }
 
-export function PipelineScene({ wireframe = false }: PipelineSceneProps) {
+export function PipelineScene({
+  active = true,
+  wireframe = false,
+  showLabels = true,
+}: PipelineSceneProps) {
   const selectedTier = useViewModeStore((s) => s.selectedTier);
   const setSelectedTier = useViewModeStore((s) => s.setSelectedTier);
   const studioTheme = useViewModeStore((s) => s.studioTheme);
@@ -41,6 +47,7 @@ export function PipelineScene({ wireframe = false }: PipelineSceneProps) {
   }, []);
 
   useFrame((state, delta) => {
+    if (!active) return;
     if (stackRef.current) {
       stackRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.28) * 0.14;
     }
@@ -57,7 +64,7 @@ export function PipelineScene({ wireframe = false }: PipelineSceneProps) {
   });
 
   return (
-    <group ref={stackRef} rotation={[0.08, -0.35, 0]}>
+    <group ref={stackRef} rotation={[0.08, -0.35, 0]} visible={active}>
       {/* 3-Tier Exploded Daylight Ceramic/Chrome Stack */}
       {PIPELINE_TIERS.map((tier) => {
         const isSelected = selectedTier === tier.tier;
@@ -69,10 +76,12 @@ export function PipelineScene({ wireframe = false }: PipelineSceneProps) {
             key={tier.tier}
             position={[0, tier.y, 0]}
             onClick={(e) => {
+              if (!active) return;
               e.stopPropagation();
               setSelectedTier(tier.tier);
             }}
             onPointerOver={() => {
+              if (!active) return;
               document.body.style.cursor = "pointer";
             }}
             onPointerOut={() => {
@@ -119,26 +128,36 @@ export function PipelineScene({ wireframe = false }: PipelineSceneProps) {
             ))}
 
             {/* Tier floating glass tag */}
-            <Html position={[2.45, 0.05, 0]} center distanceFactor={10}>
-              <button
-                type="button"
-                onClick={() => setSelectedTier(tier.tier)}
-                className={[
-                  "cursor-pointer whitespace-nowrap rounded-xl border px-3 py-1.5 text-left transition-all backdrop-blur-xl",
-                  isSelected
-                    ? "border-[var(--studio-accent)] bg-white/95 shadow-lg"
-                    : "border-white/90 bg-white/85 shadow-sm hover:border-[var(--studio-accent)]",
-                ].join(" ")}
+            {showLabels && (
+              <Html
+                position={[2.45, 0.05, 0]}
+                center
+                distanceFactor={10}
+                style={{
+                  display: active ? "block" : "none",
+                  pointerEvents: active ? "auto" : "none",
+                }}
               >
-                <div
-                  className="font-mono text-[9.5px] font-bold tracking-widest"
-                  style={{ color: traceColor }}
+                <button
+                  type="button"
+                  onClick={() => setSelectedTier(tier.tier)}
+                  className={[
+                    "cursor-pointer whitespace-nowrap rounded-xl border px-3 py-1.5 text-left transition-all backdrop-blur-xl",
+                    isSelected
+                      ? "border-[var(--studio-accent)] bg-white/95 shadow-lg"
+                      : "border-white/90 bg-white/85 shadow-sm hover:border-[var(--studio-accent)]",
+                  ].join(" ")}
                 >
-                  {tier.code}
-                </div>
-                <div className="text-[12px] font-bold text-slate-900">{tier.title}</div>
-              </button>
-            </Html>
+                  <div
+                    className="font-mono text-[9.5px] font-bold tracking-widest"
+                    style={{ color: traceColor }}
+                  >
+                    {tier.code}
+                  </div>
+                  <div className="text-[12px] font-bold text-slate-900">{tier.title}</div>
+                </button>
+              </Html>
+            )}
           </group>
         );
       })}

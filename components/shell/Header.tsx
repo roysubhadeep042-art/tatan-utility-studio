@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { LayoutGrid, Orbit, Palette, Sparkles } from "lucide-react";
-import { normalizeSlug } from "@/data/toolsRegistry";
+import { allTools, normalizeSlug } from "@/data/toolsRegistry";
 import { getStudioTheme, STUDIO_THEMES } from "@/lib/studioThemes";
 import { useViewModeStore } from "@/store/useViewModeStore";
 import { CATEGORIES, LANGUAGES, TOOLS_CATALOG, type ToolItem } from "./catalog";
@@ -166,7 +166,7 @@ export function Header({
                   spotlightInputRef.current?.blur();
                 }
               }}
-              placeholder="Search 465+ tools..."
+              placeholder={`Search ${allTools.length} local tools...`}
               aria-label="Spotlight command search"
               className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
             />
